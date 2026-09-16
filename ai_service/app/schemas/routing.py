@@ -64,6 +64,12 @@ class RouteOptimizeRequest(BaseModel):
     fixed_cost_per_vehicle: Optional[float] = Field(1000.0, ge=0.0, description="Fixed mobilization cost per vehicle in INR")
     average_speed_kmph: Optional[float] = Field(40.0, gt=0.0, description="Average transit speed in km/h for travel time calculation")
     delivery_deadline: Optional[str] = Field(None, description="Optional delivery deadline ISO timestamp or time string")
+    commodity: Optional[str] = Field("Tomato", description="Commodity being transported")
+    perishability: Optional[str] = Field("HIGH", description="Perishability tier: HIGH, MEDIUM, LOW")
+    product_value_per_kg: Optional[float] = Field(32.0, ge=0.0, description="Product value in INR/kg")
+    distance_matrix_km: Optional[List[List[float]]] = Field(None, description="Optional custom road distance matrix in km (e.g. from OSRM)")
+    duration_matrix_minutes: Optional[List[List[float]]] = Field(None, description="Optional custom travel duration matrix in minutes")
+
 
     @model_validator(mode="before")
     @classmethod
@@ -127,6 +133,39 @@ class RouteOptimizeRequest(BaseModel):
         return data
 
 
+class TripEconomics(BaseModel):
+    transport_cost_inr: float = Field(..., description="Cost of vehicle travel")
+    expected_wastage_kg: float = Field(..., description="Estimated produce loss in kg")
+    expected_wastage_cost_inr: float = Field(..., description="Economic value of estimated wastage")
+    late_penalty_inr: float = Field(0.0, description="Penalty for delivering past deadline")
+    fixed_vehicle_cost_inr: float = Field(1000.0, description="Fixed mobilization cost")
+    total_economic_cost_inr: float = Field(..., description="Sum of transport, wastage, delay, and fixed costs")
+
+
+class RouteConcept(BaseModel):
+    name: str
+    distance_km: float
+    travel_time_hours: float
+    transport_cost_inr: float
+    expected_wastage_kg: float
+    expected_wastage_cost_inr: float
+    late_penalty_inr: float = 0.0
+    fixed_vehicle_cost_inr: float = 1000.0
+    total_economic_cost_inr: float
+
+
+class RouteComparisonDetail(BaseModel):
+    shortest_route: RouteConcept
+    economic_route: RouteConcept
+    cost_savings_inr: float
+    wastage_savings_kg: float
+    economic_recommendation: str
+
+
+class RouteExplanation(BaseModel):
+    reasons: List[str]
+
+
 class RouteOptimizeResponse(BaseModel):
     status: str = Field(..., description="'OPTIMAL', 'FEASIBLE', or 'INFEASIBLE'")
     total_distance_km: float
@@ -137,4 +176,8 @@ class RouteOptimizeResponse(BaseModel):
     baseline_comparison: BaselineComparison
     total_travel_time_hours: Optional[float] = Field(None, description="Estimated total/makespan travel time in hours")
     deadline_met: Optional[bool] = Field(True, description="Whether delivery deadline was met")
+    trip_economics: Optional[TripEconomics] = None
+    route_comparison: Optional[RouteComparisonDetail] = None
+    explanation_reasons: Optional[List[str]] = None
     message: str
+

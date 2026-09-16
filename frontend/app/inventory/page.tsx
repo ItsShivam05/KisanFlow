@@ -117,7 +117,30 @@ export default function InventoryPage() {
         </p>
       </div>
 
-      <div className={`mt-8 grid gap-8 ${canList ? "lg:grid-cols-[360px_1fr]" : ""}`}>
+      {/* Admin / Wastage Notice Banner */}
+      <div className="mt-5 rounded-xl border border-rose-200 bg-rose-50/70 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-sm">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-800 text-sm font-bold">
+            🍂
+          </span>
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-rose-900">
+              Food Wastage & Perishable Surplus Management
+            </p>
+            <p className="text-xs text-stone-600">
+              Looking to track shelf-life decay, projected spoilage kg, and AI salvage decisions?
+            </p>
+          </div>
+        </div>
+        <a
+          href="/admin/inventory-risk"
+          className="inline-flex items-center justify-center rounded-lg bg-rose-700 px-3.5 py-1.5 text-xs font-bold text-white shadow hover:bg-rose-800 transition whitespace-nowrap"
+        >
+          View Inventory Risk & Wastage Dashboard →
+        </a>
+      </div>
+
+      <div className={`mt-6 grid gap-8 ${canList ? "lg:grid-cols-[360px_1fr]" : ""}`}>
 
         {/* ── LEFT: Farmer form OR Buyer procurement widget ── */}
         {canList ? (

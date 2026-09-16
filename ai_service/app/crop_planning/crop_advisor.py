@@ -45,6 +45,24 @@ REGIONAL_DEMAND_BASELINES: Dict[str, Dict[str, float]] = {
     "Okra": {"Ranchi": 5500.0, "Jamshedpur": 5000.0, "Dhanbad": 4200.0, "Bokaro": 3500.0, "Hazaribagh": 3000.0, "Deoghar": 2500.0, "Dumka": 2000.0},
 }
 
+# Automatic regional mandi distance estimates (km) so farmer does not need to enter distance
+REGIONAL_MANDI_DISTANCES: Dict[str, float] = {
+    "Ranchi": 15.0,
+    "Hazaribagh": 20.0,
+    "Dhanbad": 18.0,
+    "Jamshedpur": 22.0,
+    "Bokaro": 19.0,
+    "Deoghar": 25.0,
+    "Dumka": 24.0,
+}
+
+BUDGET_RANGE_LIMITS: Dict[str, float] = {
+    "below_25k": 25000.0,
+    "25k_50k": 50000.0,
+    "50k_100k": 100000.0,
+    "above_100k": 250000.0,
+}
+
 
 class CropPlanningAdvisor:
     """Intelligent crop planning and risk-adjusted decision support engine."""
@@ -54,6 +72,7 @@ class CropPlanningAdvisor:
         scoring_weights: Optional[Dict[str, float]] = None,
     ):
         self.weights = scoring_weights or DEFAULT_SCORING_WEIGHTS.copy()
+
 
     def get_crop_price_forecast(self, crop: str, region: str) -> Tuple[float, float, float, float]:
         """
@@ -114,14 +133,16 @@ class CropPlanningAdvisor:
         region: str,
         land_area_acres: float,
         season: str,
-        irrigation: bool = True,
-        distance_to_market_km: float = 25.0,
+        water_source: Optional[str] = "own_borewell",
+        budget_range: Optional[str] = "50k_100k",
+        irrigation: Optional[bool] = None,
+        distance_to_market_km: Optional[float] = None,
         farmer_budget: Optional[float] = None,
         soil_type: Optional[str] = None,
         custom_weights: Optional[Dict[str, float]] = None,
     ) -> List[Dict[str, Any]]:
         """
-        Evaluates and ranks all supported candidate crops.
+        Evaluates and ranks all supported candidate crops using farmer-friendly parameters.
         """
         weights = custom_weights or self.weights
         evaluations: List[Dict[str, Any]] = []
@@ -129,29 +150,57 @@ class CropPlanningAdvisor:
         season_norm = season.strip().title()
         reg_norm = region.strip().title()
 
+        # 1. Automatic Distance Resolution (farmer never needs to know distance to mandi)
+        dist_km = (
+            float(distance_to_market_km)
+            if distance_to_market_km is not None and distance_to_market_km > 0
+            else REGIONAL_MANDI_DISTANCES.get(reg_norm, 18.0)
+        )
+
+        # 2. Water Arrangement to Agronomic Stress Translation
+        # Natural options: own_borewell, canal, sometimes, difficult
+        if water_source in ["own_borewell", "canal"]:
+            is_irrigated = True
+            water_stress_penalty = 0.0
+        elif water_source == "sometimes":
+            is_irrigated = False
+            water_stress_penalty = 12.0
+        elif water_source == "difficult":
+            is_irrigated = False
+            water_stress_penalty = 25.0
+        else:
+            is_irrigated = bool(irrigation if irrigation is not None else True)
+            water_stress_penalty = 0.0 if is_irrigated else 15.0
+
+        # 3. Budget Range to Working Capital Limit Translation
+        if budget_range in BUDGET_RANGE_LIMITS:
+            max_budget = BUDGET_RANGE_LIMITS[budget_range]
+        elif farmer_budget is not None and farmer_budget > 0:
+            max_budget = float(farmer_budget)
+        else:
+            max_budget = 100000.0
+
         for crop_name, meta in SUPPORTED_CROPS.items():
-            # 1. Agronomic Suitability Check
+            # Agronomic Suitability Check
             suitable_seasons = meta.get("suitable_seasons", ["Rabi", "Kharif", "Zaid"])
             is_seasonally_suited = season_norm in suitable_seasons
 
-            # 2. Get Price Forecast from XGBoost
+            # Get Price Forecast from XGBoost
             pred_p, lower_p, upper_p, volatility = self.get_crop_price_forecast(crop_name, reg_norm)
 
-            # 3. Calculate Financial Economics
+            # Calculate Financial Economics
             econ = calculate_crop_economics(
                 crop_name=crop_name,
                 land_area_acres=land_area_acres,
                 expected_price_per_kg=pred_p,
-                distance_to_market_km=distance_to_market_km,
-                irrigation=irrigation,
+                distance_to_market_km=dist_km,
+                irrigation=is_irrigated,
             )
 
-            # 4. Regional Demand & Market Balance
+            # Regional Demand & Market Balance
             demand_kg = self.get_expected_demand_kg(crop_name, reg_norm)
             harvest_share_of_demand = round((econ["total_yield_kg"] / max(1.0, demand_kg)) * 100.0, 1)
 
-            # Supply-Demand Market Condition
-            # Assume market capacity is ~1.1x baseline demand
             expected_supply_kg = demand_kg * 0.95
             balance_ratio = round(demand_kg / max(1.0, expected_supply_kg), 2)
             if balance_ratio > 1.10:
@@ -164,30 +213,27 @@ class CropPlanningAdvisor:
                 market_condition = "Balanced Market"
                 oversupply_penalty = 5.0
 
-            # 5. Multi-Criteria Factor Scoring (0 to 100 scale)
-            # Net Return Score: normalized against benchmark max return (~₹60,000/acre)
+            # Multi-Criteria Factor Scoring (0 to 100 scale)
             return_score = min(100.0, max(0.0, (econ["net_return_per_acre"] / 55000.0) * 100.0))
-
-            # Demand Score: strong local consumption
             demand_score = min(100.0, max(20.0, (demand_kg / 15000.0) * 100.0))
-
-            # Price Stability Score: inverse of volatility
             stability_score = max(10.0, 100.0 - volatility * 2.0)
 
-            # Wastage Risk Score: higher is safer (low perishability = high score)
             perish_map = {"Low": 92.0, "Low-Medium": 82.0, "Medium": 70.0, "High": 45.0, "Very High": 28.0}
             wastage_score = perish_map.get(meta["perishability_tier"], 60.0)
 
-            # Transport Efficiency Score: freight cost per kg vs crop value
             freight_pct = (econ["transport_cost_per_kg"] / max(1.0, pred_p)) * 100.0
             transport_score = max(15.0, min(100.0, 100.0 - (freight_pct * 8.0)))
 
-            # Agronomic Suitability Score
             agronomic_score = 90.0 if is_seasonally_suited else 25.0
-            if not irrigation and meta.get("water_requirement") in ["High", "Medium-High"]:
-                agronomic_score -= 20.0
+            if not is_irrigated and meta.get("water_requirement") in ["High", "Medium-High"]:
+                agronomic_score -= water_stress_penalty
 
-            # Composite Risk-Adjusted Score
+            # Budget constraint check
+            budget_penalty = 0.0
+            if econ["production_cost"] > max_budget:
+                excess_ratio = (econ["production_cost"] - max_budget) / max(1.0, max_budget)
+                budget_penalty = min(30.0, excess_ratio * 20.0)
+
             raw_score = (
                 (return_score * weights.get("net_return", 0.40))
                 + (demand_score * weights.get("market_demand", 0.20))
@@ -197,26 +243,57 @@ class CropPlanningAdvisor:
                 + (agronomic_score * weights.get("agronomic_suitability", 0.05))
             )
 
-            # Apply oversupply penalty and unsuited season penalty
-            final_score = round(max(5.0, min(100.0, raw_score - oversupply_penalty - (0.0 if is_seasonally_suited else 40.0))), 1)
+            final_score = round(
+                max(5.0, min(100.0, raw_score - oversupply_penalty - budget_penalty - (0.0 if is_seasonally_suited else 40.0))),
+                1
+            )
 
-            # Risk Category Label
-            if meta["price_volatility_tier"] == "Low" and meta["perishability_tier"] == "Low":
-                risk_label = "LOW"
-            elif meta["price_volatility_tier"] in ["High", "Medium-High"] or meta["perishability_tier"] in ["High", "Very High"]:
-                risk_label = "HIGH"
+            # Simple badges for the farmer
+            demand_status = "Strong" if demand_kg >= 7500 else ("Moderate" if demand_kg >= 4000 else "Steady")
+            price_outlook = "Favorable" if volatility <= 22 else ("Stable" if volatility <= 28 else "Volatile")
+            
+            p_tier = meta["perishability_tier"]
+            if p_tier in ["High", "Very High"]:
+                wastage_risk = "High"
+            elif p_tier == "Medium":
+                wastage_risk = "Medium"
             else:
-                risk_label = "MEDIUM"
+                wastage_risk = "Low"
 
-            # Suitability Category
-            if final_score >= 80.0:
-                suitability = "HIGHLY SUITABLE"
-            elif final_score >= 65.0:
-                suitability = "MODERATELY SUITABLE"
-            elif final_score >= 50.0:
-                suitability = "VIABLE WITH CAUTION"
+            # Plain-English Farmer Explanations
+            if crop_name == "Tomato":
+                explanation = (
+                    "Tomato is showing strong expected demand and favorable expected prices in your market. "
+                    "However, tomato is highly perishable, so the system recommends allocating only part of your land "
+                    "to balance income and market risk."
+                )
+            elif crop_name == "Onion":
+                explanation = (
+                    "Onion offers steady market consumption and moderate storage stability, providing balanced returns "
+                    "with lower price risk."
+                )
+            elif crop_name == "Potato":
+                explanation = (
+                    "Potato offers long shelf life and dependable storage protection against market price drops."
+                )
+            elif crop_name == "Cauliflower":
+                explanation = (
+                    "Cauliflower has strong regional wholesale demand and healthy yields, but requires quick turnaround to avoid spoilage."
+                )
+            elif crop_name == "Green Chilli":
+                explanation = (
+                    "Green Chilli commands high price per kg and strong demand, but requires active harvesting and careful post-harvest handling."
+                )
+            elif crop_name == "Cabbage":
+                explanation = (
+                    "Cabbage provides high bulk yield per acre with steady local consumption in Jharkhand mandis."
+                )
             else:
-                suitability = "NOT RECOMMENDED"
+                explanation = f"{meta['display_name']} offers steady yields and balanced returns in {reg_norm}."
+
+            net_ret = econ["expected_net_return"]
+            expected_min = max(0.0, round(net_ret * 0.88, -2))
+            expected_max = round(net_ret * 1.12, -2)
 
             evaluations.append({
                 "crop": crop_name,
@@ -234,8 +311,10 @@ class CropPlanningAdvisor:
                 "transport_cost": econ["transport_cost"],
                 "holding_cost": econ["holding_cost"],
                 "expected_wastage_cost": econ["wastage_cost"],
-                "expected_net_return": econ["expected_net_return"],
+                "expected_net_return": net_ret,
                 "net_return_per_acre": econ["net_return_per_acre"],
+                "expected_return_min": expected_min,
+                "expected_return_max": expected_max,
                 "benefit_cost_ratio": econ["benefit_cost_ratio"],
                 "expected_regional_demand_kg": demand_kg,
                 "expected_demand": demand_kg,
@@ -243,10 +322,14 @@ class CropPlanningAdvisor:
                 "market_condition": market_condition,
                 "perishability_tier": meta["perishability_tier"],
                 "shelf_life_days": meta["shelf_life_days"],
-                "risk_level": risk_label,
-                "risk": risk_label,
-                "suitability": suitability,
+                "risk_level": "LOW" if (meta["price_volatility_tier"] == "Low" and p_tier == "Low") else ("HIGH" if (volatility > 28 or p_tier in ["High", "Very High"]) else "MEDIUM"),
+                "risk": "LOW" if (meta["price_volatility_tier"] == "Low" and p_tier == "Low") else ("HIGH" if (volatility > 28 or p_tier in ["High", "Very High"]) else "MEDIUM"),
+                "suitability": "HIGHLY SUITABLE" if final_score >= 80 else ("MODERATELY SUITABLE" if final_score >= 65 else "VIABLE WITH CAUTION"),
                 "estimated_cost": econ["production_cost"],
+                "demand_status": demand_status,
+                "price_outlook": price_outlook,
+                "wastage_risk": wastage_risk,
+                "explanation": explanation,
                 "scores": {
                     "return_score": round(return_score, 1),
                     "demand_score": round(demand_score, 1),
@@ -260,7 +343,6 @@ class CropPlanningAdvisor:
                 "rank": 0,
             })
 
-        # Rank crops by score descending
         evaluations.sort(key=lambda x: x["score"], reverse=True)
         for idx, item in enumerate(evaluations):
             item["rank"] = idx + 1
@@ -272,49 +354,56 @@ class CropPlanningAdvisor:
         ranked_crops: List[Dict[str, Any]],
         total_acres: float,
         irrigation: bool = True,
-        distance_km: float = 25.0,
+        distance_km: float = 18.0,
     ) -> Dict[str, Any]:
         """
         Builds a risk-hedged crop diversification portfolio across total acreage.
         """
         acres = max(0.5, float(total_acres))
 
-        # Filter to viable, suited crops
-        viable = [c for c in ranked_crops if c["is_seasonally_suited"] and c["score"] >= 50.0]
+        viable = [c for c in ranked_crops if c["is_seasonally_suited"] and c["score"] >= 45.0]
         if not viable:
             viable = ranked_crops[:2]
 
-        # For small holdings (< 1.5 acres), single-crop anchor is often operationally simpler
-        if acres < 1.5 or len(viable) == 1:
-            top = viable[0]
-            return {
-                "total_acres": acres,
-                "is_diversified": False,
-                "strategy": "Single Crop Focus (Small Farm Holding)",
-                "allocations": [{
-                    "crop": top["crop"],
-                    "acres": acres,
-                    "fraction_pct": 100.0,
-                    "expected_net_return": top["expected_net_return"],
-                    "risk_level": top["risk_level"],
-                }],
-                "portfolio_net_return": top["expected_net_return"],
-                "blended_net_return_per_acre": top["net_return_per_acre"],
-                "rationale": "Land size under 1.5 acres benefits from economies of scale on a single crop.",
-            }
-
-        # For >= 1.5 acres, create a 3-tier portfolio:
-        # 50% Top Anchor Crop (Highest overall stability & return)
-        # 30% High-Margin Complement (e.g. Tomato or Chilli for upside)
-        # 20% Low-Perishability Anchor (e.g. Potato or Onion for price/loss protection)
         top_crop = viable[0]
         allocations: List[Dict[str, Any]] = []
 
+        # For small holdings (< 1.5 acres), single-crop anchor is operationally simpler
+        if acres < 1.5 or len(viable) == 1:
+            allocations.append({
+                "crop": top_crop["crop"],
+                "display_name": top_crop["display_name"],
+                "acres": acres,
+                "fraction_pct": 100.0,
+                "expected_yield_kg": top_crop["total_yield_kg"],
+                "expected_revenue": top_crop["expected_revenue"],
+                "production_cost": top_crop["production_cost"],
+                "expected_net_return": top_crop["expected_net_return"],
+                "expected_return_min": top_crop["expected_return_min"],
+                "expected_return_max": top_crop["expected_return_max"],
+                "demand_status": top_crop["demand_status"],
+                "price_outlook": top_crop["price_outlook"],
+                "wastage_risk": top_crop["wastage_risk"],
+                "explanation": top_crop["explanation"],
+                "risk_level": top_crop["risk_level"],
+            })
+
+            return {
+                "total_acres": acres,
+                "is_diversified": False,
+                "strategy": "Single Crop Focus (Small Holding)",
+                "allocations": allocations,
+                "portfolio_net_return": top_crop["expected_net_return"],
+                "blended_net_return_per_acre": top_crop["net_return_per_acre"],
+                "rationale": f"Land holding of {acres} acres is best concentrated on {top_crop['display_name']} for management efficiency.",
+            }
+
+        # Multi-crop diversification for >= 1.5 acres
         if len(viable) >= 3:
-            alloc_ratios = [0.50, 0.30, 0.20]
+            alloc_ratios = [0.50, 0.35, 0.15]
             selected_crops = viable[:3]
         else:
-            alloc_ratios = [0.60, 0.40]
+            alloc_ratios = [0.65, 0.35]
             selected_crops = viable[:2]
 
         total_portfolio_net = 0.0
@@ -332,20 +421,27 @@ class CropPlanningAdvisor:
 
             allocations.append({
                 "crop": crop_entry["crop"],
+                "display_name": crop_entry["display_name"],
                 "acres": c_acres,
                 "fraction_pct": round(ratio * 100.0, 1),
                 "expected_yield_kg": c_econ["total_yield_kg"],
                 "expected_revenue": c_econ["gross_revenue"],
                 "production_cost": c_econ["production_cost"],
                 "expected_net_return": net_ret,
+                "expected_return_min": max(0.0, round(net_ret * 0.88, -2)),
+                "expected_return_max": round(net_ret * 1.12, -2),
+                "demand_status": crop_entry["demand_status"],
+                "price_outlook": crop_entry["price_outlook"],
+                "wastage_risk": crop_entry["wastage_risk"],
+                "explanation": crop_entry["explanation"],
                 "risk_level": crop_entry["risk_level"],
             })
 
         blended_per_acre = round(total_portfolio_net / acres, 2)
         rationale = (
-            f"Allocating {allocations[0]['fraction_pct']}% to {allocations[0]['crop']} provides stable primary income, "
-            f"while diversifying {100 - allocations[0]['fraction_pct']}% across complementary crops protects "
-            f"against single-mandi price collapse and weather shocks."
+            f"Allocating {allocations[0]['acres']} acres ({allocations[0]['fraction_pct']}%) to {allocations[0]['display_name']} "
+            f"captures strong market returns, while diversifying the remainder across {', '.join(a['display_name'] for a in allocations[1:])} "
+            f"hedges against perishable wastage and sudden price drops."
         )
 
         return {
@@ -364,34 +460,31 @@ class CropPlanningAdvisor:
         ranked_crops: List[Dict[str, Any]],
     ) -> Dict[str, Any]:
         """
-        Generates contextual natural-language explanations:
-        - Why Top Crop was selected.
-        - Why alternative high-price crops were ranked lower.
+        Generates contextual natural-language explanations.
         """
-        top_name = top_crop["crop"]
+        top_name = top_crop["display_name"]
         why_top = [
-            f"Expected Net Return: Delivers ₹{top_crop['net_return_per_acre']:,.2f} per acre after deducting cultivation, transport, and spoilage costs.",
-            f"Market Demand: Regional expected demand of {top_crop['expected_regional_demand_kg']:,.0f} kg in this mandi provides robust sales absorption.",
-            f"Downside Risk: Ranked as {top_crop['risk_level']} risk with a shelf-life of {top_crop['shelf_life_days']} days, minimizing distress selling.",
-            f"Price Stability: Estimated price range is ₹{top_crop['price_lower_bound']:.2f} to ₹{top_crop['price_upper_bound']:.2f}/kg, offering greater income predictability.",
+            f"Expected Net Return: Delivers ₹{top_crop['net_return_per_acre']:,.0f} estimated return per acre after deducting cultivation, transport, and spoilage costs.",
+            f"Market Demand: Local market consumption of {top_crop['expected_regional_demand_kg']:,.0f} kg provides strong sales absorption.",
+            f"Perishability & Shelf Life: {top_crop['shelf_life_days']} days shelf life with {top_crop['wastage_risk'].lower()} spoilage risk under standard handling.",
+            f"Price Outlook: Expected price range of ₹{top_crop['price_lower_bound']:.1f} to ₹{top_crop['price_upper_bound']:.1f}/kg ({top_crop['price_outlook'].lower()}).",
         ]
 
-        # Identify a high-gross alternative (e.g. Tomato or Chilli) that ranked lower
         alternatives_explained = []
         for other in ranked_crops[1:4]:
-            o_name = other["crop"]
+            o_name = other["display_name"]
             reasons = []
             if other["predicted_price"] > top_crop["predicted_price"]:
-                reasons.append(f"Higher gross price (₹{other['predicted_price']:.2f}/kg), but offset by elevated volatility ({other['price_volatility_pct']}%)")
+                reasons.append(f"Higher gross price (₹{other['predicted_price']:.1f}/kg), but offset by elevated price volatility ({other['price_volatility_pct']}%)")
             if other["perishability_tier"] in ["High", "Very High"] and top_crop["perishability_tier"] in ["Low", "Low-Medium"]:
                 reasons.append(f"Higher perishable decay risk (shelf life of only {other['shelf_life_days']} days vs {top_crop['shelf_life_days']} days)")
             if other["production_cost"] > top_crop["production_cost"]:
-                reasons.append(f"Higher cultivation capital requirement (₹{other['production_cost']:,.0f})")
+                reasons.append(f"Higher upfront cultivation cost (₹{other['production_cost']:,.0f})")
             if not reasons:
-                reasons.append(f"Lower risk-adjusted net return (₹{other['net_return_per_acre']:,.2f}/acre)")
+                reasons.append(f"Lower risk-adjusted net return (₹{other['net_return_per_acre']:,.0f}/acre)")
 
             alternatives_explained.append({
-                "crop": o_name,
+                "crop": other["crop"],
                 "rank": other["rank"],
                 "explanation": f"Why not {o_name}? " + "; ".join(reasons) + ".",
             })
@@ -410,8 +503,10 @@ class CropPlanningAdvisor:
         region: str,
         land_area_acres: float,
         season: str,
-        irrigation: bool = True,
-        distance_km: float = 25.0,
+        water_source: Optional[str] = "own_borewell",
+        budget_range: Optional[str] = "50k_100k",
+        irrigation: Optional[bool] = None,
+        distance_km: Optional[float] = None,
         farmer_budget: Optional[float] = None,
         soil_type: Optional[str] = None,
         scenario: str = "NORMAL",
@@ -423,6 +518,8 @@ class CropPlanningAdvisor:
             region=region,
             land_area_acres=land_area_acres,
             season=season,
+            water_source=water_source,
+            budget_range=budget_range,
             irrigation=irrigation,
             distance_to_market_km=distance_km,
             farmer_budget=farmer_budget,
@@ -430,11 +527,18 @@ class CropPlanningAdvisor:
         )
 
         top_crop = evaluations[0]
+        effective_dist = (
+            float(distance_km)
+            if distance_km is not None and distance_km > 0
+            else REGIONAL_MANDI_DISTANCES.get(region.strip().title(), 18.0)
+        )
+        is_irrigated = water_source in ["own_borewell", "canal"] if water_source else (irrigation if irrigation is not None else True)
+
         diversification = self.generate_diversification_plan(
             ranked_crops=evaluations,
             total_acres=land_area_acres,
-            irrigation=irrigation,
-            distance_km=distance_km,
+            irrigation=is_irrigated,
+            distance_km=effective_dist,
         )
 
         explainability = self.generate_explainability(
@@ -442,11 +546,20 @@ class CropPlanningAdvisor:
             ranked_crops=evaluations,
         )
 
+        farmer_summary = (
+            f"{top_crop['display_name']} is showing strong expected demand and favorable prices in {region.strip().title()}. "
+            f"Because perishability and market risks exist, allocating {diversification['allocations'][0]['acres']} acres "
+            f"to {top_crop['display_name']} and the remaining land to complementary crops provides balanced income protection."
+        )
+
         return {
             "region": region.strip().title(),
             "season": season.strip().title(),
             "land_area_acres": land_area_acres,
-            "irrigation": irrigation,
+            "water_source": water_source,
+            "budget_range": budget_range,
+            "farmer_summary_explanation": farmer_summary,
+            "irrigation": is_irrigated,
             "scenario": scenario,
             "top_crop": top_crop,
             "recommendations": evaluations,
@@ -454,3 +567,4 @@ class CropPlanningAdvisor:
             "explainability": explainability,
             "scoring_weights_used": self.weights,
         }
+

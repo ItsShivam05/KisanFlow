@@ -55,6 +55,8 @@ const roleActions: Record<string, { label: string; description: string; href: st
     { label: "Impact metrics", description: "See KisanFlow's network impact", href: "/impact" },
   ],
   ADMIN: [
+    { label: "Inventory Risk & Surplus", description: "AI decision support for perishable inventory loss prevention", href: "/admin/inventory-risk" },
+    { label: "Route Optimization", description: "Multi-vehicle collection & transit planner", href: "/logistics-simulator" },
     { label: "Impact metrics", description: "Network performance and savings", href: "/impact" },
     { label: "Procurement", description: "Review procurement requests", href: "/procurement/new" },
     { label: "All orders", description: "Monitor all orders and logistics", href: "/orders" },
@@ -148,6 +150,11 @@ export default function DashboardPage() {
             <a href="/crop-planning" className="text-sm font-medium text-stone-500 hover:text-stone-900 transition">Crop Planning</a>
             <a href="/price-intelligence" className="text-sm font-medium text-stone-500 hover:text-stone-900 transition">Price Intelligence</a>
             <a href="/inventory" className="text-sm font-medium text-stone-500 hover:text-stone-900 transition">Inventory</a>
+            {user!.role === "ADMIN" && (
+              <a href="/admin/inventory-risk" className="text-sm font-semibold text-rose-700 hover:text-rose-900 transition">
+                ⚠️ Inventory Risk
+              </a>
+            )}
             <a href="/procurement/new" className="text-sm font-medium text-stone-500 hover:text-stone-900 transition">Procurement</a>
             <a href="/orders" className="text-sm font-medium text-stone-500 hover:text-stone-900 transition">Orders</a>
             <a href="/impact" className="text-sm font-medium text-stone-500 hover:text-stone-900 transition">Impact</a>
@@ -234,6 +241,59 @@ export default function DashboardPage() {
                 Current market demand is high for Tomatoes in the Patna region.
                 Listings dispatched in the next 2 days are likely to clear at ₹34/kg.
               </p>
+            </div>
+          </section>
+        )}
+
+        {/* ── Admin Inventory Risk Summary Card ── */}
+        {user!.role === "ADMIN" && (
+          <section className="mt-8">
+            <div className="card border-rose-200 bg-rose-50/70 p-6">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-2 w-2 rounded-full bg-rose-600 animate-pulse"></span>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-rose-800">
+                      Inventory Risk & Surplus Management
+                    </p>
+                  </div>
+                  <h3 className="mt-2 text-lg font-bold text-stone-900">
+                    High-Risk Perishable Inventory Detected
+                  </h3>
+                  <p className="mt-1 text-sm text-stone-600">
+                    AI decision engine flagged procured lots with active surplus before shelf-life deterioration.
+                  </p>
+                </div>
+                <a
+                  href="/admin/inventory-risk"
+                  className="inline-flex items-center justify-center rounded-lg bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-rose-800 transition"
+                >
+                  View Decisions →
+                </a>
+              </div>
+
+              <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 border-t border-rose-200/80 pt-4">
+                <div>
+                  <p className="text-xs font-medium text-stone-500">At-Risk Inventory</p>
+                  <p className="mt-1 text-xl font-bold text-stone-900">1,900 kg</p>
+                  <p className="text-xs text-rose-700">Surplus beyond local demand</p>
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-stone-500">Value At Risk</p>
+                  <p className="mt-1 text-xl font-bold text-rose-700">₹64,200</p>
+                  <p className="text-xs text-stone-500">Across 3 perishable commodities</p>
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-stone-500">Action Urgency</p>
+                  <p className="mt-1 text-xl font-bold text-amber-700">2 Urgent Lots</p>
+                  <p className="text-xs text-stone-500">Action within 24–48 hrs</p>
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-stone-500">Optimal Action</p>
+                  <p className="mt-1 text-xl font-bold text-leaf-800">Redirection / B2B</p>
+                  <p className="text-xs text-leaf-700">Recovers ~94% net value</p>
+                </div>
+              </div>
             </div>
           </section>
         )}

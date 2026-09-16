@@ -53,7 +53,15 @@ export function Navigation() {
           >
             Price Intelligence
           </a>
+
+          <a
+            href="/logistics-simulator"
+            className="text-sm font-semibold text-emerald-700 transition hover:text-emerald-900"
+          >
+            🚚 Logistics Simulator
+          </a>
         </div>
+
 
         {/* Desktop CTA */}
         <div className="hidden items-center gap-3 md:flex">
@@ -133,6 +141,15 @@ export function Navigation() {
             >
               Price Intelligence
             </a>
+
+            <a
+              href="/logistics-simulator"
+              onClick={() => setOpen(false)}
+              className="rounded-lg px-3 py-2.5 text-sm font-semibold text-emerald-700 transition hover:bg-stone-50"
+            >
+              🚚 Logistics Simulator
+            </a>
+
 
             <div className="mt-3 flex flex-col gap-2 border-t border-stone-100 pt-3">
               <a

@@ -17,7 +17,9 @@ class CropRecommendationRequest(BaseModel):
     region: str = Field(..., examples=["Ranchi"], description="Target market region or district in Jharkhand")
     land_area_acres: float = Field(..., gt=0, examples=[5.0], description="Total cultivable farm area in acres")
     season: str = Field("Rabi", examples=["Rabi"], description="Target agricultural season (Kharif, Rabi, Zaid)")
-    irrigation: bool = Field(True, description="Whether assured irrigation is available on the land")
+    water_source: Optional[str] = Field("own_borewell", description="Natural water source: own_borewell, canal, sometimes, difficult")
+    budget_range: Optional[str] = Field("50k_100k", description="Budget range: below_25k, 25k_50k, 50k_100k, above_100k")
+    irrigation: bool = Field(True, description="Whether assured irrigation is available on the land (computed or provided)")
     soil_type: Optional[str] = Field(None, examples=["Loamy Red Soil"], description="Optional soil classification")
     farmer_budget: Optional[float] = Field(None, description="Optional available working capital budget in INR")
     distance_to_market_km: Optional[float] = Field(25.0, ge=1.0, description="Transit distance to regional APMC mandi")
@@ -43,6 +45,8 @@ class CropEvaluationItem(BaseModel):
     expected_wastage_cost: float
     expected_net_return: float
     net_return_per_acre: float
+    expected_return_min: Optional[float] = None
+    expected_return_max: Optional[float] = None
     benefit_cost_ratio: float
     expected_regional_demand_kg: float
     harvest_share_of_demand_pct: float
@@ -54,18 +58,29 @@ class CropEvaluationItem(BaseModel):
     suitability: str
     estimated_cost: Optional[float] = None
     expected_demand: Optional[float] = None
+    demand_status: Optional[str] = "Strong"
+    price_outlook: Optional[str] = "Favorable"
+    wastage_risk: Optional[str] = "Medium"
+    explanation: Optional[str] = None
     score: float
     scores: Dict[str, float]
 
 
 class DiversificationAllocation(BaseModel):
     crop: str
+    display_name: Optional[str] = None
     acres: float
     fraction_pct: float
     expected_yield_kg: float
     expected_revenue: float
     production_cost: float
     expected_net_return: float
+    expected_return_min: Optional[float] = None
+    expected_return_max: Optional[float] = None
+    demand_status: Optional[str] = "Strong"
+    price_outlook: Optional[str] = "Favorable"
+    wastage_risk: Optional[str] = "Medium"
+    explanation: Optional[str] = None
     risk_level: str
 
 
@@ -88,6 +103,10 @@ class CropRecommendationResponse(BaseModel):
     region: str
     season: str
     land_area_acres: float
+    water_source: Optional[str] = "own_borewell"
+    budget_range: Optional[str] = "50k_100k"
+    farmer_summary_explanation: Optional[str] = None
+
     irrigation: bool
     scenario: str
     top_crop: CropEvaluationItem

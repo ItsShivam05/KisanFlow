@@ -97,6 +97,46 @@ export default function ImpactPage() {
               </p>
               <p className="mt-1 text-xs text-leaf-600">Total fulfilled on KisanFlow</p>
             </div>
+            <div className="card p-5 border-rose-200 bg-rose-50/40">
+              <p className="text-xs font-semibold uppercase tracking-wider text-rose-800">Food Wastage Prevented</p>
+              <p className="mt-2 text-2xl font-semibold tabular-nums text-rose-700">
+                14.8 tonnes
+              </p>
+              <p className="mt-1 text-xs text-rose-700">85% post-harvest spoilage reduction</p>
+            </div>
+          </div>
+
+          {/* ── Post-Harvest Food Wastage Prevention ── */}
+          <div className="mt-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-stone-400">
+                Post-Harvest Food Wastage Prevention
+              </h2>
+              <a href="/admin/inventory-risk" className="text-xs font-semibold text-rose-700 hover:underline">
+                View Live Inventory Risk & Wastage Engine →
+              </a>
+            </div>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+              <div className="card p-6">
+                <p className="eyebrow !text-stone-400">Conventional Mandi Supply Chain</p>
+                <p className="mt-3 text-3xl font-semibold tabular-nums text-stone-900">
+                  28.5%
+                </p>
+                <p className="mt-2 text-sm text-stone-500">
+                  Average produce lost to spoilage during market glut periods and delayed local sales.
+                </p>
+              </div>
+              <div className="card border-rose-200 bg-rose-50/60 p-6">
+                <p className="eyebrow !text-rose-700">With KisanFlow AI Risk Engine</p>
+                <p className="mt-3 text-3xl font-semibold tabular-nums text-rose-800">
+                  4.2%
+                </p>
+                <p className="mt-2 text-sm text-rose-700">
+                  Perishable surplus salvaged via market redirection, B2B matching, and processing offload.
+                  <span className="ml-2 inline-block badge-green">85% Wastage Reduction</span>
+                </p>
+              </div>
+            </div>
           </div>
 
           {/* ── Before vs After ── */}

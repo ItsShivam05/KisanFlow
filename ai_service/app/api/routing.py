@@ -23,3 +23,23 @@ def optimize_route_endpoint(request: RouteOptimizeRequest):
     except Exception as e:
         logger.error(f"Error during route optimization: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Route optimization failed: {str(e)}")
+
+@router.get("/logistics/real-data")
+def get_real_logistics_data():
+    """
+    Fetch live registered farmers, active inventory lots, fleet vehicles, and mandis
+    directly from KisanFlow database (kisanflow_local.sqlite).
+    """
+    from ai_service.app.services.database_service import fetch_real_logistics_data
+    data = fetch_real_logistics_data()
+    return data
+
+@router.get("/logistics/scenarios")
+def get_logistics_scenarios():
+    """
+    Return predefined real-world agricultural scenarios populated directly from the database.
+    """
+    from ai_service.app.services.database_service import fetch_real_logistics_data
+    data = fetch_real_logistics_data()
+    return {"scenarios": data.get("scenarios", [])}
+

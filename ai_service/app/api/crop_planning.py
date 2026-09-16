@@ -106,18 +106,27 @@ def get_crop_recommendation(request: CropRecommendationRequest):
             region=region,
             land_area_acres=request.land_area_acres,
             season=season,
+            water_source=request.water_source,
+            budget_range=request.budget_range,
             irrigation=request.irrigation,
-            distance_to_market_km=request.distance_to_market_km or 25.0,
+            distance_to_market_km=request.distance_to_market_km,
             farmer_budget=request.farmer_budget,
             soil_type=request.soil_type,
         )
 
         top_crop = evaluations[0]
+        effective_dist = (
+            float(request.distance_to_market_km)
+            if request.distance_to_market_km is not None and request.distance_to_market_km > 0
+            else advisor.weights.get("distance", 18.0)
+        )
+        is_irrigated = request.water_source in ["own_borewell", "canal"] if request.water_source else request.irrigation
+
         diversification = advisor.generate_diversification_plan(
             ranked_crops=evaluations,
             total_acres=request.land_area_acres,
-            irrigation=request.irrigation,
-            distance_km=request.distance_to_market_km or 25.0,
+            irrigation=is_irrigated,
+            distance_km=effective_dist,
         )
 
         explainability = advisor.generate_explainability(
@@ -142,11 +151,20 @@ def get_crop_recommendation(request: CropRecommendationRequest):
             why_not_alternatives=explainability["why_not_alternatives"],
         )
 
+        farmer_summary = (
+            f"{top_crop['display_name']} is showing strong expected demand and favorable expected prices in your market. "
+            f"Because perishability and price risks exist, allocating {div_allocs[0].acres} acres to {top_crop['display_name']} "
+            f"and the remaining land to complementary crops provides balanced income protection."
+        )
+
         return CropRecommendationResponse(
             region=region,
             season=season,
             land_area_acres=request.land_area_acres,
-            irrigation=request.irrigation,
+            water_source=request.water_source or "own_borewell",
+            budget_range=request.budget_range or "50k_100k",
+            farmer_summary_explanation=farmer_summary,
+            irrigation=is_irrigated,
             scenario=request.scenario or "NORMAL",
             top_crop=top_item,
             recommendations=rec_items,
