@@ -12,7 +12,7 @@ export function Navigation() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-stone-200 bg-white/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#080c16]/90 backdrop-blur-md">
       <nav
         className="mx-auto flex max-w-7xl items-center justify-between px-5 py-3.5 lg:px-8"
         aria-label="Main navigation"
@@ -20,12 +20,12 @@ export function Navigation() {
         {/* Logo */}
         <a
           href="/"
-          className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-stone-900"
+          className="flex items-center gap-3 text-lg font-bold tracking-tight text-white"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-leaf-700 text-white text-sm">
-            🌾
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-tr from-indigo-600 to-cyan-500 text-white text-xs font-black shadow-md shadow-indigo-500/20">
+            K
           </span>
-          KisanFlow
+          <span>Kisan<span className="text-indigo-400">Flow</span></span>
         </a>
 
         {/* Desktop Navigation */}
@@ -34,7 +34,7 @@ export function Navigation() {
             <a
               key={link.label}
               href={link.href}
-              className="text-sm font-medium text-stone-500 transition hover:text-stone-900"
+              className="text-sm font-medium text-slate-400 transition hover:text-white"
             >
               {link.label}
             </a>
@@ -42,14 +42,14 @@ export function Navigation() {
 
           <a
             href="/crop-planning"
-            className="text-sm font-semibold text-leaf-700 transition hover:text-leaf-900"
+            className="text-sm font-semibold text-indigo-400 transition hover:text-indigo-300"
           >
             What to Grow?
           </a>
 
           <a
             href="/price-intelligence"
-            className="text-sm font-semibold text-leaf-700 transition hover:text-leaf-900"
+            className="text-sm font-semibold text-cyan-400 transition hover:text-cyan-300"
           >
             Price Intelligence
           </a>
@@ -59,12 +59,12 @@ export function Navigation() {
         <div className="hidden items-center gap-3 md:flex">
           <a
             href="/login"
-            className="text-sm font-semibold text-stone-600 transition hover:text-leaf-700"
+            className="text-sm font-semibold text-slate-300 transition hover:text-white"
           >
             Log in
           </a>
 
-          <a href="/register" className="btn-primary text-sm">
+          <a href="/register" className="btn-primary text-sm shadow-md shadow-indigo-500/20">
             Join the network
           </a>
         </div>
@@ -72,7 +72,7 @@ export function Navigation() {
         {/* Mobile Toggle */}
         <button
           type="button"
-          className="flex h-9 w-9 items-center justify-center rounded-lg border border-stone-200 text-stone-600 transition hover:bg-stone-50 md:hidden"
+          className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-800 text-slate-400 transition hover:bg-slate-800 md:hidden"
           aria-label="Toggle navigation"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
@@ -105,14 +105,14 @@ export function Navigation() {
 
       {/* Mobile Menu */}
       {open && (
-        <div className="border-t border-stone-100 bg-white px-5 py-4 md:hidden">
+        <div className="border-t border-slate-800 bg-[#0c1222] px-5 py-4 md:hidden">
           <div className="flex flex-col gap-1">
             {links.map((link) => (
               <a
                 key={link.label}
                 href={link.href}
                 onClick={() => setOpen(false)}
-                className="rounded-lg px-3 py-2.5 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
+                className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-slate-800"
               >
                 {link.label}
               </a>
@@ -121,7 +121,7 @@ export function Navigation() {
             <a
               href="/crop-planning"
               onClick={() => setOpen(false)}
-              className="rounded-lg px-3 py-2.5 text-sm font-semibold text-leaf-700 transition hover:bg-stone-50"
+              className="rounded-lg px-3 py-2.5 text-sm font-semibold text-indigo-400 transition hover:bg-slate-800"
             >
               What to Grow?
             </a>
@@ -129,16 +129,16 @@ export function Navigation() {
             <a
               href="/price-intelligence"
               onClick={() => setOpen(false)}
-              className="rounded-lg px-3 py-2.5 text-sm font-semibold text-leaf-700 transition hover:bg-stone-50"
+              className="rounded-lg px-3 py-2.5 text-sm font-semibold text-cyan-400 transition hover:bg-slate-800"
             >
               Price Intelligence
             </a>
 
-            <div className="mt-3 flex flex-col gap-2 border-t border-stone-100 pt-3">
+            <div className="mt-3 flex flex-col gap-2 border-t border-slate-800 pt-3">
               <a
                 href="/login"
                 onClick={() => setOpen(false)}
-                className="rounded-lg border border-stone-300 px-4 py-2.5 text-center text-sm font-semibold text-stone-700 transition hover:bg-stone-50"
+                className="rounded-lg border border-slate-700 bg-slate-800/60 px-4 py-2.5 text-center text-sm font-semibold text-slate-200 transition hover:bg-slate-800"
               >
                 Log in
               </a>

@@ -9,6 +9,7 @@ const apiRouter = express.Router();
 apiRouter.use("/health", healthRouter);
 apiRouter.use("/auth", authRouter);
 apiRouter.use("/ai", aiRouter);
+apiRouter.use("/marketplace", marketplaceRouter);
 apiRouter.use("/", marketplaceRouter);
 
 module.exports = { apiRouter };

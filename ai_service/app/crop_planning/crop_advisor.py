@@ -33,16 +33,16 @@ DEFAULT_SCORING_WEIGHTS: Dict[str, float] = {
     "agronomic_suitability": 0.05,
 }
 
-# Regional baseline demand estimates (tonnes/month) per commodity in Jharkhand mandis
+# Regional baseline demand estimates (tonnes/month) per commodity in regional mandis
 REGIONAL_DEMAND_BASELINES: Dict[str, Dict[str, float]] = {
-    "Potato": {"Ranchi": 18000.0, "Jamshedpur": 15000.0, "Dhanbad": 14000.0, "Bokaro": 10000.0, "Hazaribagh": 8000.0, "Deoghar": 7000.0, "Dumka": 5500.0},
-    "Tomato": {"Ranchi": 12000.0, "Jamshedpur": 11000.0, "Dhanbad": 9500.0, "Bokaro": 7500.0, "Hazaribagh": 6500.0, "Deoghar": 5000.0, "Dumka": 4000.0},
-    "Onion": {"Ranchi": 14000.0, "Jamshedpur": 13000.0, "Dhanbad": 11000.0, "Bokaro": 8500.0, "Hazaribagh": 7000.0, "Deoghar": 6000.0, "Dumka": 4500.0},
-    "Green Chilli": {"Ranchi": 4500.0, "Jamshedpur": 4000.0, "Dhanbad": 3500.0, "Bokaro": 2800.0, "Hazaribagh": 2400.0, "Deoghar": 2000.0, "Dumka": 1600.0},
-    "Cauliflower": {"Ranchi": 8000.0, "Jamshedpur": 7000.0, "Dhanbad": 6500.0, "Bokaro": 5000.0, "Hazaribagh": 4500.0, "Deoghar": 3800.0, "Dumka": 3000.0},
-    "Cabbage": {"Ranchi": 9000.0, "Jamshedpur": 8000.0, "Dhanbad": 7500.0, "Bokaro": 5500.0, "Hazaribagh": 5000.0, "Deoghar": 4200.0, "Dumka": 3200.0},
-    "Brinjal": {"Ranchi": 7500.0, "Jamshedpur": 6500.0, "Dhanbad": 6000.0, "Bokaro": 4800.0, "Hazaribagh": 4200.0, "Deoghar": 3500.0, "Dumka": 2800.0},
-    "Okra": {"Ranchi": 5500.0, "Jamshedpur": 5000.0, "Dhanbad": 4200.0, "Bokaro": 3500.0, "Hazaribagh": 3000.0, "Deoghar": 2500.0, "Dumka": 2000.0},
+    "Potato": {"Patna": 25000.0, "Hajipur": 16000.0, "Muzaffarpur": 18000.0, "Gaya": 15000.0, "Varanasi": 22000.0, "Ranchi": 18000.0, "Jamshedpur": 15000.0, "Dhanbad": 14000.0, "Bokaro": 10000.0, "Hazaribagh": 8000.0, "Deoghar": 7000.0, "Dumka": 5500.0},
+    "Tomato": {"Patna": 18000.0, "Hajipur": 12000.0, "Muzaffarpur": 14000.0, "Gaya": 11000.0, "Varanasi": 16000.0, "Ranchi": 12000.0, "Jamshedpur": 11000.0, "Dhanbad": 9500.0, "Bokaro": 7500.0, "Hazaribagh": 6500.0, "Deoghar": 5000.0, "Dumka": 4000.0},
+    "Onion": {"Patna": 20000.0, "Hajipur": 14000.0, "Muzaffarpur": 15000.0, "Gaya": 13000.0, "Varanasi": 19000.0, "Ranchi": 14000.0, "Jamshedpur": 13000.0, "Dhanbad": 11000.0, "Bokaro": 8500.0, "Hazaribagh": 7000.0, "Deoghar": 6000.0, "Dumka": 4500.0},
+    "Green Chilli": {"Patna": 6500.0, "Hajipur": 4200.0, "Muzaffarpur": 5000.0, "Gaya": 3800.0, "Varanasi": 5800.0, "Ranchi": 4500.0, "Jamshedpur": 4000.0, "Dhanbad": 3500.0, "Bokaro": 2800.0, "Hazaribagh": 2400.0, "Deoghar": 2000.0, "Dumka": 1600.0},
+    "Cauliflower": {"Patna": 11000.0, "Hajipur": 8500.0, "Muzaffarpur": 9000.0, "Gaya": 7500.0, "Varanasi": 10500.0, "Ranchi": 8000.0, "Jamshedpur": 7000.0, "Dhanbad": 6500.0, "Bokaro": 5000.0, "Hazaribagh": 4500.0, "Deoghar": 3800.0, "Dumka": 3000.0},
+    "Cabbage": {"Patna": 12000.0, "Hajipur": 9000.0, "Muzaffarpur": 9500.0, "Gaya": 8000.0, "Varanasi": 11000.0, "Ranchi": 9000.0, "Jamshedpur": 8000.0, "Dhanbad": 7500.0, "Bokaro": 5500.0, "Hazaribagh": 5000.0, "Deoghar": 4200.0, "Dumka": 3200.0},
+    "Brinjal": {"Patna": 9500.0, "Hajipur": 7000.0, "Muzaffarpur": 8000.0, "Gaya": 6800.0, "Varanasi": 9000.0, "Ranchi": 7500.0, "Jamshedpur": 6500.0, "Dhanbad": 6000.0, "Bokaro": 4800.0, "Hazaribagh": 4200.0, "Deoghar": 3500.0, "Dumka": 2800.0},
+    "Okra": {"Patna": 7500.0, "Hajipur": 5200.0, "Muzaffarpur": 6000.0, "Gaya": 5000.0, "Varanasi": 7000.0, "Ranchi": 5500.0, "Jamshedpur": 5000.0, "Dhanbad": 4200.0, "Bokaro": 3500.0, "Hazaribagh": 3000.0, "Deoghar": 2500.0, "Dumka": 2000.0},
 }
 
 

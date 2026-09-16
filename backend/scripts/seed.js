@@ -101,6 +101,13 @@ async function seed() {
       );
     }
 
+    // Insert Admin User
+    await client.query(
+      `INSERT INTO users (id, name, email, password_hash, role) VALUES ('00000000-0000-4000-8000-000000000099', 'System Admin', 'admin@demo.kisanflow.local', $1, 'ADMIN')
+       ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, email = EXCLUDED.email, password_hash = EXCLUDED.password_hash`,
+      [passwordHash]
+    );
+
     // Insert Farmer Profiles with District & State
     for (const [id, name, farmName, village, lat, lng, reliability, district, state] of farmers) {
       await client.query(

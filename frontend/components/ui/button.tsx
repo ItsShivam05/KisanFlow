@@ -8,13 +8,13 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const variantStyles = {
   primary:
-    "bg-leaf-700 text-white shadow-sm hover:bg-leaf-800 focus:ring-leaf-500 active:scale-[0.98]",
+    "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25 hover:bg-indigo-500 focus:ring-indigo-500 active:scale-[0.98]",
   secondary:
-    "border border-stone-300 bg-white text-stone-700 shadow-sm hover:bg-stone-50 hover:border-stone-400 focus:ring-leaf-500 active:scale-[0.98]",
+    "border border-slate-700/80 bg-slate-800/80 text-slate-200 shadow-sm hover:bg-slate-700/80 hover:border-slate-600 focus:ring-indigo-500 active:scale-[0.98]",
   outline:
-    "border border-leaf-700 text-leaf-700 hover:bg-leaf-50 focus:ring-leaf-500 active:scale-[0.98]",
+    "border border-indigo-500/50 text-indigo-300 hover:bg-indigo-950/40 hover:border-indigo-400 focus:ring-indigo-500 active:scale-[0.98]",
   ghost:
-    "text-stone-600 hover:text-stone-900 hover:bg-stone-100 focus:ring-stone-400",
+    "text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 focus:ring-slate-500",
 };
 
 const sizeStyles = {

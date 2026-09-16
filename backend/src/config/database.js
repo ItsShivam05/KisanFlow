@@ -10,7 +10,13 @@ const isRemote =
 const pgPool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: isRemote ? { rejectUnauthorized: false } : false,
-  connectionTimeoutMillis: 5000,
+  connectionTimeoutMillis: 15000,
+  idleTimeoutMillis: 30000,
+  max: 10,
+});
+
+pgPool.on("error", (err) => {
+  console.warn("[KisanFlow DB] Idle PostgreSQL client warning/dropped connection:", err.message);
 });
 
 let useLocalFallback = false;
@@ -117,6 +123,11 @@ function initSqliteSchema(db) {
         longitude REAL,
         region TEXT,
         status TEXT NOT NULL DEFAULT 'ACTIVE',
+        review_status TEXT NOT NULL DEFAULT 'PENDING',
+        rejection_reason TEXT,
+        ai_reference_price REAL,
+        demand_level TEXT DEFAULT 'High',
+        notes TEXT,
         created_at TEXT NOT NULL DEFAULT (datetime('now')),
         updated_at TEXT NOT NULL DEFAULT (datetime('now'))
       );
@@ -128,6 +139,13 @@ function initSqliteSchema(db) {
         product_id TEXT NOT NULL,
         requested_quantity_kg REAL NOT NULL,
         max_price_per_kg REAL,
+        base_price_per_kg REAL,
+        route_cost_inr REAL,
+        gov_profit_inr REAL,
+        final_offer_price_per_kg REAL,
+        final_total_price_inr REAL,
+        nearest_warehouse TEXT,
+        rejection_reason TEXT,
         quality_requirement TEXT NOT NULL DEFAULT 'B',
         required_by TEXT NOT NULL,
         destination_name TEXT NOT NULL,
@@ -162,6 +180,12 @@ function initSqliteSchema(db) {
         buyer_user_id TEXT NOT NULL,
         supplier_user_id TEXT,
         fpo_id TEXT,
+        product_name TEXT,
+        quantity_kg REAL,
+        base_price_per_kg REAL,
+        route_cost_inr REAL,
+        gov_profit_inr REAL,
+        final_price_per_kg REAL,
         status TEXT NOT NULL DEFAULT 'CONFIRMED',
         total_amount REAL NOT NULL DEFAULT 0,
         payment_status TEXT NOT NULL DEFAULT 'PENDING',
@@ -169,6 +193,31 @@ function initSqliteSchema(db) {
         updated_at TEXT NOT NULL DEFAULT (datetime('now'))
       );
     `);
+
+    // Safe migration checks for existing SQLite databases
+    const safeAddColumn = (table, column, type) => {
+      db.run(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`, () => {
+        // Ignore error if column already exists
+      });
+    };
+    safeAddColumn("inventory", "review_status", "TEXT NOT NULL DEFAULT 'PENDING'");
+    safeAddColumn("inventory", "rejection_reason", "TEXT");
+    safeAddColumn("inventory", "ai_reference_price", "REAL");
+    safeAddColumn("inventory", "demand_level", "TEXT DEFAULT 'High'");
+    safeAddColumn("inventory", "notes", "TEXT");
+    safeAddColumn("procurement_requests", "base_price_per_kg", "REAL");
+    safeAddColumn("procurement_requests", "route_cost_inr", "REAL");
+    safeAddColumn("procurement_requests", "gov_profit_inr", "REAL");
+    safeAddColumn("procurement_requests", "final_offer_price_per_kg", "REAL");
+    safeAddColumn("procurement_requests", "final_total_price_inr", "REAL");
+    safeAddColumn("procurement_requests", "nearest_warehouse", "TEXT");
+    safeAddColumn("procurement_requests", "rejection_reason", "TEXT");
+    safeAddColumn("orders", "product_name", "TEXT");
+    safeAddColumn("orders", "quantity_kg", "REAL");
+    safeAddColumn("orders", "base_price_per_kg", "REAL");
+    safeAddColumn("orders", "route_cost_inr", "REAL");
+    safeAddColumn("orders", "gov_profit_inr", "REAL");
+    safeAddColumn("orders", "final_price_per_kg", "REAL");
     db.run(`
       CREATE TABLE IF NOT EXISTS order_items (
         id TEXT PRIMARY KEY,
@@ -320,27 +369,54 @@ function executeSqliteQuery(sql, params = []) {
   });
 }
 
+function isConnectionError(err) {
+  if (!err) return false;
+  const msg = (err.message || "").toLowerCase();
+  const code = err.code;
+  return (
+    code === "ECONNREFUSED" ||
+    code === "ETIMEDOUT" ||
+    code === "ENOTFOUND" ||
+    code === "EHOSTUNREACH" ||
+    code === "57P01" ||
+    code === "08006" ||
+    code === "08001" ||
+    code === "08004" ||
+    msg.includes("timeout") ||
+    msg.includes("connection terminated") ||
+    msg.includes("server closed the connection")
+  );
+}
+
 const pool = {
   async query(sql, params) {
-    if (!useLocalFallback) {
+    if (!useLocalFallback && process.env.DATABASE_URL) {
       try {
         return await pgPool.query(sql, params);
       } catch (err) {
-        console.warn("[KisanFlow DB] Cloud PostgreSQL connection error/timeout. Seamlessly switching to local SQLite database fallback.", err.message);
-        useLocalFallback = true;
+        if (isConnectionError(err)) {
+          console.warn("[KisanFlow DB] Cloud PostgreSQL connection error. Falling back to local SQLite database:", err.message);
+          useLocalFallback = true;
+        } else {
+          throw err;
+        }
       }
     }
     return executeSqliteQuery(sql, params);
   },
 
   async connect() {
-    if (!useLocalFallback) {
+    if (!useLocalFallback && process.env.DATABASE_URL) {
       try {
         const client = await pgPool.connect();
         return client;
       } catch (err) {
-        console.warn("[KisanFlow DB] Cloud PostgreSQL connection failed. Seamlessly switching to local SQLite fallback.", err.message);
-        useLocalFallback = true;
+        if (isConnectionError(err)) {
+          console.warn("[KisanFlow DB] Cloud PostgreSQL connection failed. Falling back to local SQLite:", err.message);
+          useLocalFallback = true;
+        } else {
+          throw err;
+        }
       }
     }
 

@@ -90,6 +90,11 @@ async function migrate() {
       longitude NUMERIC(10,7),
       region VARCHAR(120),
       status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'PAUSED', 'SOLD_OUT')),
+      review_status VARCHAR(20) NOT NULL DEFAULT 'PENDING' CHECK (review_status IN ('PENDING', 'APPROVED', 'REJECTED')),
+      rejection_reason TEXT,
+      ai_reference_price NUMERIC(12,2),
+      demand_level VARCHAR(50) DEFAULT 'High',
+      notes TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       CHECK ((farmer_user_id IS NOT NULL)::integer + (fpo_id IS NOT NULL)::integer = 1),
@@ -102,13 +107,20 @@ async function migrate() {
       product_id UUID NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
       requested_quantity_kg NUMERIC(12,2) NOT NULL CHECK (requested_quantity_kg > 0),
       max_price_per_kg NUMERIC(12,2) CHECK (max_price_per_kg > 0),
+      base_price_per_kg NUMERIC(12,2),
+      route_cost_inr NUMERIC(12,2),
+      gov_profit_inr NUMERIC(12,2),
+      final_offer_price_per_kg NUMERIC(12,2),
+      final_total_price_inr NUMERIC(14,2),
+      nearest_warehouse VARCHAR(180),
+      rejection_reason TEXT,
       quality_requirement VARCHAR(2) NOT NULL DEFAULT 'B' CHECK (quality_requirement IN ('A', 'B', 'C')),
       required_by DATE NOT NULL,
       destination_name VARCHAR(180) NOT NULL,
       destination_region VARCHAR(120) NOT NULL,
       destination_latitude NUMERIC(10,7) NOT NULL,
       destination_longitude NUMERIC(10,7) NOT NULL,
-      status VARCHAR(24) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'MATCHED', 'CONFIRMED', 'PICKUP_SCHEDULED', 'IN_TRANSIT', 'DELIVERED', 'CANCELLED')),
+      status VARCHAR(30) NOT NULL DEFAULT 'PENDING',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
@@ -135,12 +147,45 @@ async function migrate() {
       buyer_user_id UUID NOT NULL REFERENCES buyers(user_id) ON DELETE RESTRICT,
       supplier_user_id UUID REFERENCES users(id) ON DELETE RESTRICT,
       fpo_id UUID REFERENCES fpos(id) ON DELETE RESTRICT,
-      status VARCHAR(24) NOT NULL DEFAULT 'CONFIRMED' CHECK (status IN ('PENDING', 'MATCHED', 'CONFIRMED', 'PICKUP_SCHEDULED', 'IN_TRANSIT', 'DELIVERED', 'CANCELLED')),
+      product_name VARCHAR(100),
+      quantity_kg NUMERIC(12,2),
+      base_price_per_kg NUMERIC(12,2),
+      route_cost_inr NUMERIC(12,2),
+      gov_profit_inr NUMERIC(12,2),
+      final_price_per_kg NUMERIC(12,2),
+      status VARCHAR(30) NOT NULL DEFAULT 'CONFIRMED',
       total_amount NUMERIC(14,2) NOT NULL CHECK (total_amount >= 0),
       payment_status VARCHAR(24) NOT NULL DEFAULT 'PENDING' CHECK (payment_status IN ('PENDING', 'PAID', 'PARTIAL', 'NOT_REQUIRED')),
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+
+    -- Postgres ALTER TABLE statements for already existing tables
+    DO $$ BEGIN
+      BEGIN ALTER TABLE inventory ADD COLUMN review_status VARCHAR(20) NOT NULL DEFAULT 'PENDING'; EXCEPTION WHEN duplicate_column THEN END;
+      BEGIN ALTER TABLE inventory ADD COLUMN rejection_reason TEXT; EXCEPTION WHEN duplicate_column THEN END;
+      BEGIN ALTER TABLE inventory ADD COLUMN ai_reference_price NUMERIC(12,2); EXCEPTION WHEN duplicate_column THEN END;
+      BEGIN ALTER TABLE inventory ADD COLUMN demand_level VARCHAR(50) DEFAULT 'High'; EXCEPTION WHEN duplicate_column THEN END;
+      BEGIN ALTER TABLE inventory ADD COLUMN notes TEXT; EXCEPTION WHEN duplicate_column THEN END;
+      BEGIN ALTER TABLE procurement_requests ADD COLUMN base_price_per_kg NUMERIC(12,2); EXCEPTION WHEN duplicate_column THEN END;
+      BEGIN ALTER TABLE procurement_requests ADD COLUMN route_cost_inr NUMERIC(12,2); EXCEPTION WHEN duplicate_column THEN END;
+      BEGIN ALTER TABLE procurement_requests ADD COLUMN gov_profit_inr NUMERIC(12,2); EXCEPTION WHEN duplicate_column THEN END;
+      BEGIN ALTER TABLE procurement_requests ADD COLUMN final_offer_price_per_kg NUMERIC(12,2); EXCEPTION WHEN duplicate_column THEN END;
+      BEGIN ALTER TABLE procurement_requests ADD COLUMN final_total_price_inr NUMERIC(14,2); EXCEPTION WHEN duplicate_column THEN END;
+      BEGIN ALTER TABLE procurement_requests ADD COLUMN nearest_warehouse VARCHAR(180); EXCEPTION WHEN duplicate_column THEN END;
+      BEGIN ALTER TABLE procurement_requests ADD COLUMN rejection_reason TEXT; EXCEPTION WHEN duplicate_column THEN END;
+      BEGIN ALTER TABLE orders ADD COLUMN product_name VARCHAR(100); EXCEPTION WHEN duplicate_column THEN END;
+      BEGIN ALTER TABLE orders ADD COLUMN quantity_kg NUMERIC(12,2); EXCEPTION WHEN duplicate_column THEN END;
+      BEGIN ALTER TABLE orders ADD COLUMN base_price_per_kg NUMERIC(12,2); EXCEPTION WHEN duplicate_column THEN END;
+      BEGIN ALTER TABLE orders ADD COLUMN route_cost_inr NUMERIC(12,2); EXCEPTION WHEN duplicate_column THEN END;
+      BEGIN ALTER TABLE orders ADD COLUMN gov_profit_inr NUMERIC(12,2); EXCEPTION WHEN duplicate_column THEN END;
+      BEGIN ALTER TABLE orders ADD COLUMN final_price_per_kg NUMERIC(12,2); EXCEPTION WHEN duplicate_column THEN END;
+
+      -- Drop legacy enum checks so new workflow statuses (OFFER_READY, ACCEPTED, REJECTED, OUT_FOR_DELIVERY) are permitted
+      BEGIN ALTER TABLE procurement_requests DROP CONSTRAINT IF EXISTS procurement_requests_status_check; EXCEPTION WHEN OTHERS THEN END;
+      BEGIN ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_status_check; EXCEPTION WHEN OTHERS THEN END;
+      BEGIN ALTER TABLE deliveries DROP CONSTRAINT IF EXISTS deliveries_status_check; EXCEPTION WHEN OTHERS THEN END;
+    END $$;
 
     CREATE TABLE IF NOT EXISTS order_items (
       id UUID PRIMARY KEY,

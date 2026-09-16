@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AuthShell } from "@/components/auth-shell";
 import { apiRequest } from "@/lib/api";
+import { setStoredUser } from "@/lib/auth";
 
 const roles = [
   { value: "FARMER",   label: "Farmer — I grow and sell produce" },
@@ -22,11 +23,14 @@ export default function RegisterPage() {
     event.preventDefault();
     setError(""); setLoading(true);
     try {
-      const data = await apiRequest<{ token: string }>("/auth/register", {
+      const data = await apiRequest<{ token: string; user?: { id?: string; name?: string; role: string } }>("/auth/register", {
         method: "POST",
         body: JSON.stringify(form),
       });
       localStorage.setItem("kisanflow_token", data.token);
+      if (data.user) {
+        setStoredUser(data.user);
+      }
       router.push("/dashboard");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Unable to create your account");
@@ -38,21 +42,21 @@ export default function RegisterPage() {
   return (
     <AuthShell>
       <p className="eyebrow">Join the network</p>
-      <h2 className="mt-3 text-2xl font-semibold tracking-tight text-stone-900">
+      <h2 className="mt-3 text-2xl font-bold tracking-tight text-white">
         Create your KisanFlow account
       </h2>
-      <p className="mt-2 text-sm text-stone-500">
-        Choose your role to get a workspace designed for you.
+      <p className="mt-2 text-sm text-slate-400">
+        Choose your role to get a tailored workspace for your operations.
       </p>
 
-      <form className="mt-7 space-y-4" onSubmit={handleSubmit}>
+      <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
         <div>
-          <label className="text-xs font-semibold text-stone-600" htmlFor="reg-name">
+          <label className="text-xs font-semibold text-slate-300" htmlFor="reg-name">
             Full name
           </label>
           <input
             id="reg-name"
-            className="field" required
+            className="field mt-1.5" required
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             placeholder="Your name"
@@ -60,12 +64,12 @@ export default function RegisterPage() {
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-stone-600" htmlFor="reg-email">
+          <label className="text-xs font-semibold text-slate-300" htmlFor="reg-email">
             Email address
           </label>
           <input
             id="reg-email"
-            className="field" type="email" required
+            className="field mt-1.5" type="email" required
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
             placeholder="you@example.com"
@@ -73,28 +77,28 @@ export default function RegisterPage() {
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-stone-600" htmlFor="reg-role">
+          <label className="text-xs font-semibold text-slate-300" htmlFor="reg-role">
             I am a
           </label>
           <select
             id="reg-role"
-            className="field"
+            className="field mt-1.5"
             value={form.role}
             onChange={(e) => setForm({ ...form, role: e.target.value })}
           >
             {roles.map((r) => (
-              <option key={r.value} value={r.value}>{r.label}</option>
+              <option key={r.value} value={r.value} className="bg-[#0f172a] text-slate-100">{r.label}</option>
             ))}
           </select>
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-stone-600" htmlFor="reg-password">
+          <label className="text-xs font-semibold text-slate-300" htmlFor="reg-password">
             Password
           </label>
           <input
             id="reg-password"
-            className="field" type="password" minLength={8} required
+            className="field mt-1.5" type="password" minLength={8} required
             value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })}
             placeholder="At least 8 characters"
@@ -102,19 +106,19 @@ export default function RegisterPage() {
         </div>
 
         {error && (
-          <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <p className="rounded-lg border border-rose-500/40 bg-rose-950/40 px-4 py-3 text-sm text-rose-300">
             {error}
           </p>
         )}
 
-        <button type="submit" disabled={loading} className="btn-primary w-full">
+        <button type="submit" disabled={loading} className="btn-primary w-full shadow-lg shadow-indigo-500/20">
           {loading ? "Creating account…" : "Create account"}
         </button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-stone-500">
+      <p className="mt-6 text-center text-sm text-slate-400">
         Already have an account?{" "}
-        <a className="font-semibold text-leaf-700 hover:text-leaf-900" href="/login">
+        <a className="font-semibold text-indigo-400 hover:text-indigo-300 underline underline-offset-4" href="/login">
           Log in
         </a>
       </p>

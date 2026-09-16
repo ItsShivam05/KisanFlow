@@ -2,8 +2,42 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { aiApiRequest } from "@/lib/api";
+import { aiApiRequest, apiRequest } from "@/lib/api";
 import { AppShell } from "@/components/app-shell";
+
+type LiveInventoryStat = {
+  product_name: string;
+  active_lots_count: string;
+  total_available_kg: string;
+  avg_asking_price: string;
+  min_asking_price: string;
+  max_asking_price: string;
+  active_farmers_count: string;
+};
+
+type LiveDemandStat = {
+  product_name: string;
+  open_requests_count: string;
+  total_demanded_kg: string;
+  avg_buyer_budget_price: string;
+};
+
+type LiveOrderStat = {
+  product_name: string;
+  total_orders_count: string;
+  total_transacted_kg: string;
+  avg_transacted_price: string;
+  total_gmv_inr: string;
+};
+
+type LiveMarketData = {
+  registered_products: { id: string; name: string; category: string; unit: string; shelf_life_days: number }[];
+  live_inventory_by_crop: LiveInventoryStat[];
+  live_demand_by_crop: LiveDemandStat[];
+  confirmed_orders_by_crop: LiveOrderStat[];
+  user_counts: Record<string, number>;
+  timestamp: string;
+};
 
 type CropEvaluation = {
   rank: number;
@@ -96,7 +130,12 @@ type ScenarioItem = {
   icon: string;
 };
 
-const JHARKHAND_REGIONS = [
+const REGIONAL_HUBS = [
+  "Patna",
+  "Hajipur",
+  "Muzaffarpur",
+  "Gaya",
+  "Varanasi",
   "Ranchi",
   "Jamshedpur",
   "Dhanbad",
@@ -119,7 +158,7 @@ const SCENARIOS_LIST: ScenarioItem[] = [
 ];
 
 export default function CropPlanningPage() {
-  const [region, setRegion] = useState("Ranchi");
+  const [region, setRegion] = useState("Patna");
   const [landArea, setLandArea] = useState("5.0");
   const [season, setSeason] = useState("Rabi");
   const [irrigation, setIrrigation] = useState(true);
@@ -130,12 +169,23 @@ export default function CropPlanningPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CropRecommendationResponse | null>(null);
-  const [activeTab, setActiveTab] = useState<"ranked" | "diversification" | "explainability">("ranked");
+  const [liveDbData, setLiveDbData] = useState<LiveMarketData | null>(null);
+  const [activeTab, setActiveTab] = useState<"ranked" | "diversification" | "explainability" | "live_data">("ranked");
 
-  // Fetch initial recommendation on mount
+  // Fetch initial recommendation and real database data on mount
   useEffect(() => {
     handleAnalyze();
+    loadLiveDbData();
   }, []);
+
+  const loadLiveDbData = async () => {
+    try {
+      const dbStats = await apiRequest<LiveMarketData>(`/ai/crop-planning-market-data?region=${region}`);
+      setLiveDbData(dbStats);
+    } catch {
+      // ignore if offline
+    }
+  };
 
   const handleAnalyze = async (scenarioOverride?: string) => {
     setLoading(true);
@@ -153,14 +203,16 @@ export default function CropPlanningPage() {
         scenario: activeScenario,
       };
 
-      const data = await aiApiRequest<CropRecommendationResponse>(
-        "/crop-recommendation",
-        {
+      const [recData, dbStats] = await Promise.all([
+        aiApiRequest<CropRecommendationResponse>("/crop-recommendation", {
           method: "POST",
           body: JSON.stringify(payload),
-        }
-      );
-      setResult(data);
+        }),
+        apiRequest<LiveMarketData>(`/ai/crop-planning-market-data?region=${region}`).catch(() => null),
+      ]);
+
+      setResult(recData);
+      if (dbStats) setLiveDbData(dbStats);
     } catch (err: any) {
       setError(err.message || "Failed to generate crop recommendation.");
     } finally {
@@ -181,7 +233,39 @@ export default function CropPlanningPage() {
     }).format(val);
 
   const formatNumber = (val: number) =>
-    new Intl.NumberFormat("en-IN").format(Math.round(val));
+    new Intl.NumberFormat("en-IN").format(Math.round(val || 0));
+
+  const getCropLiveStats = (cropName: string) => {
+    if (!liveDbData) return null;
+    const lower = cropName.toLowerCase();
+    const inv = liveDbData.live_inventory_by_crop?.find((i) =>
+      i.product_name.toLowerCase().includes(lower) || lower.includes(i.product_name.toLowerCase())
+    );
+    const dem = liveDbData.live_demand_by_crop?.find((d) =>
+      d.product_name.toLowerCase().includes(lower) || lower.includes(d.product_name.toLowerCase())
+    );
+    const ord = liveDbData.confirmed_orders_by_crop?.find((o) =>
+      o.product_name.toLowerCase().includes(lower) || lower.includes(o.product_name.toLowerCase())
+    );
+    return { inv, dem, ord };
+  };
+
+  const totalLiveInventoryKg = (liveDbData?.live_inventory_by_crop || []).reduce(
+    (acc, curr) => acc + (parseFloat(curr.total_available_kg) || 0),
+    0
+  );
+  const totalLiveDemandKg = (liveDbData?.live_demand_by_crop || []).reduce(
+    (acc, curr) => acc + (parseFloat(curr.total_demanded_kg) || 0),
+    0
+  );
+  const totalTransactedKg = (liveDbData?.confirmed_orders_by_crop || []).reduce(
+    (acc, curr) => acc + (parseFloat(curr.total_transacted_kg) || 0),
+    0
+  );
+  const totalGmv = (liveDbData?.confirmed_orders_by_crop || []).reduce(
+    (acc, curr) => acc + (parseFloat(curr.total_gmv_inr) || 0),
+    0
+  );
 
   return (
     <AppShell backHref="/dashboard" backLabel="Dashboard">
@@ -190,26 +274,76 @@ export default function CropPlanningPage() {
       {/* Hero Header */}
       <section className="border-b border-stone-200 bg-white py-10">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
-            <span>✨ Decision Support System</span>
-            <span className="text-emerald-400">•</span>
-            <span>XGBoost Demand + Price Models</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+              <span>✨ Decision Support System</span>
+              <span className="text-emerald-400">•</span>
+              <span>XGBoost Demand + Price Models</span>
+            </div>
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-800">
+              <span className="h-2 w-2 rounded-full bg-blue-600 animate-pulse"></span>
+              <span>Live Database Connected (PostgreSQL)</span>
+            </div>
           </div>
+
           <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-stone-900 sm:text-4xl">
             What Should We Grow?
           </h1>
           <p className="mt-2 max-w-3xl text-base text-stone-600 sm:text-lg">
-            AI-assisted crop planning based on expected demand, regional XGBoost price
-            forecasts, exact transport & holding costs, and perishability risk.
+            AI-assisted crop planning powered by expected demand, regional XGBoost price
+            forecasts, real farm inventory, buyer demand orders, and exact transit costs.
           </p>
 
-          {/* Prototype Disclaimer Banner */}
-          <div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-200/80 bg-amber-50/70 p-3.5 text-xs text-amber-900">
-            <span className="text-base">⚠️</span>
-            <div>
-              <span className="font-semibold">Pilot Geography: Jharkhand, India.</span>{" "}
-              This is a decision-support advisory system, not a guarantee of crop profit or yields.
-              Agronomic parameters use prototype baseline estimates calibrated for Jharkhand agro-climatic conditions.
+          {/* Live PostgreSQL Database Marketplace Overview Bar */}
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
+            <div className="rounded-2xl border border-stone-200/80 bg-stone-50/80 p-3.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500">Live DB Inventory</p>
+              <p className="mt-1 text-xl font-extrabold text-stone-900">
+                {formatNumber(totalLiveInventoryKg)} <span className="text-xs font-normal text-stone-500">kg</span>
+              </p>
+              <p className="text-[10px] text-stone-500">
+                {liveDbData?.live_inventory_by_crop?.length || 0} active crops listed
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-blue-200/80 bg-blue-50/50 p-3.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700">Live Buyer Demand</p>
+              <p className="mt-1 text-xl font-extrabold text-blue-900">
+                {formatNumber(totalLiveDemandKg)} <span className="text-xs font-normal text-blue-600">kg</span>
+              </p>
+              <p className="text-[10px] text-blue-600">
+                Open procurement orders
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-3.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Verified Trades</p>
+              <p className="mt-1 text-xl font-extrabold text-emerald-900">
+                {formatNumber(totalTransactedKg)} <span className="text-xs font-normal text-emerald-600">kg</span>
+              </p>
+              <p className="text-[10px] text-emerald-600">
+                GMV: {formatCurrency(totalGmv)}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-amber-200/80 bg-amber-50/50 p-3.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-amber-800">Network Farmers</p>
+              <p className="mt-1 text-xl font-extrabold text-amber-950">
+                {liveDbData?.user_counts?.FARMER || liveDbData?.user_counts?.farmer || 0}
+              </p>
+              <p className="text-[10px] text-amber-700">
+                Registered in database
+              </p>
+            </div>
+
+            <div className="col-span-2 sm:col-span-4 lg:col-span-1 rounded-2xl border border-purple-200/80 bg-purple-50/50 p-3.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-purple-700">Active Buyers</p>
+              <p className="mt-1 text-xl font-extrabold text-purple-950">
+                {liveDbData?.user_counts?.BUYER || liveDbData?.user_counts?.buyer || 0}
+              </p>
+              <p className="text-[10px] text-purple-600">
+                Institutional & wholesale
+              </p>
             </div>
           </div>
         </div>
@@ -229,14 +363,17 @@ export default function CropPlanningPage() {
                 {/* Region */}
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-stone-600">
-                    Pilot Region (Jharkhand Mandi)
+                    Target Mandi Hub (Bihar / Jharkhand)
                   </label>
                   <select
                     value={region}
-                    onChange={(e) => setRegion(e.target.value)}
+                    onChange={(e) => {
+                      const newRegion = e.target.value;
+                      setRegion(newRegion);
+                    }}
                     className="mt-1.5 w-full rounded-xl border border-stone-200 bg-stone-50/50 px-3.5 py-2.5 text-sm font-medium text-stone-800 focus:border-leaf-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-leaf-600/20"
                   >
-                    {JHARKHAND_REGIONS.map((r) => (
+                    {REGIONAL_HUBS.map((r) => (
                       <option key={r} value={r}>
                         {r} Mandi
                       </option>
@@ -540,6 +677,18 @@ export default function CropPlanningPage() {
                   >
                     Explainability ("Why X? Why not Y?")
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("live_data")}
+                    className={`border-b-2 px-5 py-3 transition flex items-center gap-1.5 ${
+                      activeTab === "live_data"
+                        ? "border-blue-600 text-blue-900"
+                        : "border-transparent text-stone-500 hover:text-stone-800"
+                    }`}
+                  >
+                    <span className="h-2 w-2 rounded-full bg-blue-600 animate-pulse"></span>
+                    <span>Live Database Market Data</span>
+                  </button>
                 </div>
 
                 {/* TAB 1: RANKED COMPARISON TABLE */}
@@ -550,7 +699,7 @@ export default function CropPlanningPage() {
                         <thead className="border-b border-stone-200 bg-stone-50 text-xs font-bold uppercase tracking-wider text-stone-500">
                           <tr>
                             <th className="px-4 py-3.5">Rank</th>
-                            <th className="px-4 py-3.5">Crop</th>
+                            <th className="px-4 py-3.5">Crop & Live DB Status</th>
                             <th className="px-4 py-3.5">Price</th>
                             <th className="px-4 py-3.5">Yield/Acre</th>
                             <th className="px-4 py-3.5">Gross Rev</th>
@@ -568,6 +717,7 @@ export default function CropPlanningPage() {
                               rec.holding_cost +
                               rec.expected_wastage_cost;
                             const isTop = rec.rank === 1;
+                            const liveStats = getCropLiveStats(rec.crop);
 
                             return (
                               <tr
@@ -597,6 +747,27 @@ export default function CropPlanningPage() {
                                   <div className="text-[11px] text-stone-400">
                                     {rec.category} • {rec.shelf_life_days}d shelf life
                                   </div>
+
+                                  {/* Live DB Tags */}
+                                  {liveStats && (
+                                    <div className="mt-1 flex flex-wrap gap-1">
+                                      {liveStats.inv && (
+                                        <span className="inline-flex items-center rounded-md bg-stone-100 px-1.5 py-0.5 text-[10px] font-semibold text-stone-700">
+                                          📦 {formatNumber(parseFloat(liveStats.inv.total_available_kg))}kg active
+                                        </span>
+                                      )}
+                                      {liveStats.dem && (
+                                        <span className="inline-flex items-center rounded-md bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
+                                          🛒 {formatNumber(parseFloat(liveStats.dem.total_demanded_kg))}kg demand
+                                        </span>
+                                      )}
+                                      {liveStats.ord && (
+                                        <span className="inline-flex items-center rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                          ✅ {formatNumber(parseFloat(liveStats.ord.total_transacted_kg))}kg traded
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
                                 </td>
                                 <td className="px-4 py-3.5 font-medium">
                                   ₹{rec.predicted_price.toFixed(1)}
@@ -650,7 +821,7 @@ export default function CropPlanningPage() {
                         Decision Weights: Return (40%) • Demand (20%) • Price Stability (15%) • Wastage Safety (10%) • Transport (10%) • Agronomic (5%)
                       </span>
                       <span className="font-semibold text-leaf-800">
-                        Pilot Mandi: {result.region}
+                        Target Mandi: {result.region}
                       </span>
                     </div>
                   </div>
@@ -697,7 +868,7 @@ export default function CropPlanningPage() {
 
                       {/* Allocation Cards */}
                       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                        {result.diversification_plan.allocations.map((alloc, idx) => (
+                        {result.diversification_plan.allocations.map((alloc) => (
                           <div
                             key={alloc.crop}
                             className="rounded-xl border border-stone-200 bg-stone-50/50 p-4 transition hover:bg-white hover:shadow-sm"
@@ -782,6 +953,178 @@ export default function CropPlanningPage() {
                           </div>
                         ))}
                       </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* TAB 4: LIVE DATABASE MARKET DATA */}
+                {activeTab === "live_data" && (
+                  <div className="space-y-6">
+                    {/* Section 1: Live Farm Inventory in Database */}
+                    <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+                      <div className="border-b border-stone-200 bg-stone-50/80 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div>
+                          <h3 className="text-base font-bold text-stone-900">
+                            📦 Live Active Farm Inventory (PostgreSQL `inventory` table)
+                          </h3>
+                          <p className="text-xs text-stone-500">
+                            Real crop lots listed by farmers currently available in the marketplace
+                          </p>
+                        </div>
+                        <span className="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 border border-emerald-200">
+                          {liveDbData?.live_inventory_by_crop?.length || 0} Crops Listed
+                        </span>
+                      </div>
+
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-sm text-stone-700">
+                          <thead className="border-b border-stone-100 bg-stone-50/50 text-xs font-bold uppercase tracking-wider text-stone-500">
+                            <tr>
+                              <th className="px-6 py-3">Crop Name</th>
+                              <th className="px-6 py-3">Active Lots</th>
+                              <th className="px-6 py-3">Total Available (kg)</th>
+                              <th className="px-6 py-3">Avg Asking Price</th>
+                              <th className="px-6 py-3">Price Range</th>
+                              <th className="px-6 py-3">Farmers</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-stone-100">
+                            {(liveDbData?.live_inventory_by_crop || []).length === 0 ? (
+                              <tr>
+                                <td colSpan={6} className="px-6 py-8 text-center text-sm text-stone-500">
+                                  No active inventory currently listed in database.
+                                </td>
+                              </tr>
+                            ) : (
+                              (liveDbData?.live_inventory_by_crop || []).map((inv) => (
+                                <tr key={inv.product_name} className="hover:bg-stone-50/80 transition">
+                                  <td className="px-6 py-3.5 font-bold text-stone-900">{inv.product_name}</td>
+                                  <td className="px-6 py-3.5">{inv.active_lots_count} lots</td>
+                                  <td className="px-6 py-3.5 font-semibold text-emerald-800">
+                                    {formatNumber(parseFloat(inv.total_available_kg))} kg
+                                  </td>
+                                  <td className="px-6 py-3.5 font-medium">₹{parseFloat(inv.avg_asking_price || "0").toFixed(1)}/kg</td>
+                                  <td className="px-6 py-3.5 text-xs text-stone-500">
+                                    ₹{parseFloat(inv.min_asking_price || "0").toFixed(1)} - ₹{parseFloat(inv.max_asking_price || "0").toFixed(1)}
+                                  </td>
+                                  <td className="px-6 py-3.5">{inv.active_farmers_count} farmers</td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    {/* Section 2: Live Buyer Procurement Demand */}
+                    <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+                      <div className="border-b border-stone-200 bg-blue-50/50 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div>
+                          <h3 className="text-base font-bold text-blue-950">
+                            🛒 Open Buyer Demand (`procurement_requests` table)
+                          </h3>
+                          <p className="text-xs text-blue-800/80">
+                            Active purchase orders posted by institutional buyers, hotels, and retailers
+                          </p>
+                        </div>
+                        <span className="inline-flex items-center rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-800">
+                          {liveDbData?.live_demand_by_crop?.length || 0} Demanded Crops
+                        </span>
+                      </div>
+
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-sm text-stone-700">
+                          <thead className="border-b border-stone-100 bg-stone-50/50 text-xs font-bold uppercase tracking-wider text-stone-500">
+                            <tr>
+                              <th className="px-6 py-3">Crop Name</th>
+                              <th className="px-6 py-3">Open Requests</th>
+                              <th className="px-6 py-3">Total Demanded (kg)</th>
+                              <th className="px-6 py-3">Avg Buyer Target Price</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-stone-100">
+                            {(liveDbData?.live_demand_by_crop || []).length === 0 ? (
+                              <tr>
+                                <td colSpan={4} className="px-6 py-8 text-center text-sm text-stone-500">
+                                  No open buyer procurement requests in database.
+                                </td>
+                              </tr>
+                            ) : (
+                              (liveDbData?.live_demand_by_crop || []).map((dem) => (
+                                <tr key={dem.product_name} className="hover:bg-blue-50/30 transition">
+                                  <td className="px-6 py-3.5 font-bold text-stone-900">{dem.product_name}</td>
+                                  <td className="px-6 py-3.5">{dem.open_requests_count} RFQs</td>
+                                  <td className="px-6 py-3.5 font-semibold text-blue-800">
+                                    {formatNumber(parseFloat(dem.total_demanded_kg))} kg
+                                  </td>
+                                  <td className="px-6 py-3.5 font-medium">₹{parseFloat(dem.avg_buyer_budget_price || "0").toFixed(1)}/kg</td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    {/* Section 3: Verified Transaction History */}
+                    <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+                      <div className="border-b border-stone-200 bg-emerald-50/50 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div>
+                          <h3 className="text-base font-bold text-emerald-950">
+                            ✅ Confirmed Order Transactions (`orders` table)
+                          </h3>
+                          <p className="text-xs text-emerald-800/80">
+                            Completed trades, transacted volumes, and settled GMV in KisanFlow
+                          </p>
+                        </div>
+                        <span className="inline-flex items-center rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
+                          {liveDbData?.confirmed_orders_by_crop?.length || 0} Traded Crops
+                        </span>
+                      </div>
+
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-sm text-stone-700">
+                          <thead className="border-b border-stone-100 bg-stone-50/50 text-xs font-bold uppercase tracking-wider text-stone-500">
+                            <tr>
+                              <th className="px-6 py-3">Crop Name</th>
+                              <th className="px-6 py-3">Completed Orders</th>
+                              <th className="px-6 py-3">Total Transacted (kg)</th>
+                              <th className="px-6 py-3">Avg Settled Price</th>
+                              <th className="px-6 py-3">Total GMV (INR)</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-stone-100">
+                            {(liveDbData?.confirmed_orders_by_crop || []).length === 0 ? (
+                              <tr>
+                                <td colSpan={5} className="px-6 py-8 text-center text-sm text-stone-500">
+                                  No completed orders recorded yet in database.
+                                </td>
+                              </tr>
+                            ) : (
+                              (liveDbData?.confirmed_orders_by_crop || []).map((ord) => (
+                                <tr key={ord.product_name} className="hover:bg-emerald-50/30 transition">
+                                  <td className="px-6 py-3.5 font-bold text-stone-900">{ord.product_name}</td>
+                                  <td className="px-6 py-3.5">{ord.total_orders_count} orders</td>
+                                  <td className="px-6 py-3.5 font-semibold text-emerald-800">
+                                    {formatNumber(parseFloat(ord.total_transacted_kg))} kg
+                                  </td>
+                                  <td className="px-6 py-3.5 font-medium">₹{parseFloat(ord.avg_transacted_price || "0").toFixed(1)}/kg</td>
+                                  <td className="px-6 py-3.5 font-bold text-stone-900">
+                                    {formatCurrency(parseFloat(ord.total_gmv_inr || "0"))}
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs text-stone-500 px-2">
+                      <span>Database Timestamp: {liveDbData?.timestamp ? new Date(liveDbData.timestamp).toLocaleString("en-IN") : "Real-time"}</span>
+                      <Link href="/marketplace" className="text-leaf-700 font-semibold hover:underline">
+                        Visit Marketplace →
+                      </Link>
                     </div>
                   </div>
                 )}

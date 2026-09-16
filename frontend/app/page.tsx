@@ -43,71 +43,79 @@ const forBuyers = [
 
 export default function Home() {
   return (
-    <main id="top" className="bg-sand">
+    <main id="top" className="bg-[#080c16] text-slate-100 min-h-screen selection:bg-indigo-500 selection:text-white">
       <Navigation />
 
       {/* ── Hero ──────────────────────────────── */}
-      <section className="mx-auto max-w-7xl px-5 py-16 sm:py-24 lg:px-8">
-        <div className="grid gap-16 lg:grid-cols-[1fr_420px] lg:items-center">
+      <section className="relative overflow-hidden mx-auto max-w-7xl px-5 py-16 sm:py-24 lg:px-8">
+        <div className="pointer-events-none absolute -top-24 -left-24 h-96 w-96 rounded-full bg-indigo-500/10 blur-3xl" />
+        <div className="pointer-events-none absolute top-1/2 right-0 h-96 w-96 rounded-full bg-cyan-500/10 blur-3xl" />
+
+        <div className="relative z-10 grid gap-16 lg:grid-cols-[1fr_420px] lg:items-center">
           {/* Copy */}
           <div className="max-w-2xl">
-            <p className="eyebrow">The farm-to-market network</p>
-            <h1 className="mt-4 text-4xl font-semibold tracking-tight text-stone-900 sm:text-5xl lg:text-6xl">
-              Better value from
-              <br />
-              every harvest.
+            <div className="inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-indigo-300">
+              <span className="h-1.5 w-1.5 rounded-full bg-indigo-400 animate-pulse" />
+              The AI Central Hub Network
+            </div>
+            <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl leading-[1.15]">
+              Autonomous Value From <br />
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-cyan-300 to-blue-400">
+                Every Single Harvest.
+              </span>
             </h1>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-stone-600">
-              KisanFlow connects farmers, FPOs, and buyers directly — using smarter
-              demand and supply signals to get fresh produce where it needs to go.
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-300">
+              KisanFlow operates as the centralized intelligence engine connecting farmers, FPOs, and enterprise buyers with real-time multi-supplier optimization and fair market pricing.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <a href="/register" className="btn-primary">
-                Get started
+            <div className="mt-8 flex flex-wrap gap-4">
+              <a href="/register" className="btn-primary shadow-lg shadow-indigo-500/25">
+                Join the Network
               </a>
               <a href="#how-it-works" className="btn-secondary">
-                How it works
+                Explore Architecture
               </a>
             </div>
-            <p className="mt-8 text-sm text-stone-400">
-              Trusted by farmers, FPOs, restaurants, and retailers across India.
+            <p className="mt-8 text-xs text-slate-400 flex items-center gap-2">
+              <span className="inline-block h-2 w-2 rounded-full bg-emerald-400" />
+              Trusted by agricultural collectives, verified FPOs, and enterprise buyers nationwide.
             </p>
           </div>
 
           {/* Preview card */}
-          <div className="card p-6 shadow-lg">
-            <div className="rounded-lg bg-leaf-900 p-5 text-white">
-              <p className="text-xs font-semibold uppercase tracking-wider text-leaf-300">
-                Today's market signal
+          <div className="card p-6 bg-[#101728]/90 border-slate-800 backdrop-blur-xl shadow-2xl shadow-indigo-950/30">
+            <div className="rounded-xl bg-gradient-to-br from-indigo-950 via-[#101935] to-[#121128] p-5 text-white border border-indigo-500/30">
+              <p className="text-xs font-semibold uppercase tracking-wider text-indigo-300 flex items-center justify-between">
+                <span>Live Market Signal</span>
+                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
               </p>
-              <p className="mt-2 text-xl font-semibold">Strong demand for onions</p>
+              <p className="mt-2 text-xl font-bold">Surge Demand · Onions & Tomatoes</p>
               {/* Inline bar chart */}
               <div className="mt-4 flex items-end gap-1.5" aria-label="Demand chart" role="img">
                 {[42, 58, 46, 72, 63, 88, 96].map((h, i) => (
                   <div
                     key={i}
-                    className="flex-1 rounded-sm bg-leaf-500/70 transition-all"
-                    style={{ height: `${h / 2.5}px` }}
+                    className="flex-1 rounded-t-sm bg-gradient-to-t from-indigo-600 to-cyan-400 transition-all hover:brightness-125"
+                    style={{ height: `${h / 2.2}px` }}
                   />
                 ))}
               </div>
-              <p className="mt-2 text-xs text-leaf-300">7-day regional demand index</p>
+              <p className="mt-2.5 text-xs text-indigo-300/80 font-mono">7-Day Realtime Regional Demand Index</p>
             </div>
 
-            <div className="mt-4 space-y-3">
-              <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+            <div className="mt-5 space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                 <div>
-                  <p className="text-sm font-semibold text-stone-900">Market match found</p>
-                  <p className="mt-0.5 text-xs text-stone-500">Pune · 240 kg · Pickup tomorrow</p>
+                  <p className="text-sm font-semibold text-slate-200">AI Multi-Supplier Match</p>
+                  <p className="mt-0.5 text-xs text-slate-400">Patna Hub · 1,500 kg · Next-day dispatch</p>
                 </div>
-                <span className="badge-green tabular-nums text-sm font-semibold">₹28/kg</span>
+                <span className="badge-blue tabular-nums text-sm font-bold">₹28.50 / kg</span>
               </div>
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-semibold text-stone-900">Expected demand</p>
-                  <p className="mt-0.5 text-xs text-stone-500">Next 3 days</p>
+                  <p className="text-sm font-semibold text-slate-200">Aggregated Pipeline</p>
+                  <p className="mt-0.5 text-xs text-slate-400">Next 72 Hours</p>
                 </div>
-                <span className="text-sm font-semibold text-stone-700">12,400 kg</span>
+                <span className="text-sm font-bold font-mono text-cyan-400">18,400 kg</span>
               </div>
             </div>
           </div>
@@ -115,16 +123,16 @@ export default function Home() {
       </section>
 
       {/* ── Stats ─────────────────────────────── */}
-      <section id="for-farmers" className="border-y border-stone-200 bg-white py-14">
+      <section id="for-farmers" className="border-y border-slate-800/80 bg-[#0c1222] py-14">
         <div className="mx-auto max-w-7xl px-5 lg:px-8">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="eyebrow">Network overview</p>
-              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-stone-900">
-                Make confident decisions, from farm to buyer.
+              <p className="eyebrow">Network Velocity</p>
+              <h2 className="mt-2 text-2xl font-bold tracking-tight text-white">
+                Data-driven operations from soil to settlement.
               </h2>
             </div>
-            <a className="text-sm font-semibold text-leaf-700 hover:text-leaf-900" href="#how-it-works">
+            <a className="text-sm font-semibold text-indigo-400 hover:text-indigo-300" href="#how-it-works">
               See how it works →
             </a>
           </div>
@@ -140,15 +148,15 @@ export default function Home() {
       <section className="mx-auto max-w-7xl px-5 py-16 lg:px-8 sm:py-20">
         <div className="grid gap-8 lg:grid-cols-2">
           {/* Farmers */}
-          <div className="card p-8">
-            <p className="eyebrow">For farmers & FPOs</p>
-            <h2 className="mt-3 text-2xl font-semibold tracking-tight text-stone-900">
-              Know what to grow. Know what you'll earn.
+          <div className="card p-8 bg-[#101728] border-slate-800">
+            <p className="eyebrow">For Farmers & FPOs</p>
+            <h2 className="mt-3 text-2xl font-bold tracking-tight text-white">
+              Know what to grow. Guarantee fair returns.
             </h2>
-            <ul className="mt-6 space-y-3">
+            <ul className="mt-6 space-y-3.5">
               {forFarmers.map((item) => (
-                <li key={item} className="flex items-start gap-3 text-sm text-stone-600">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-leaf-100 text-leaf-700">
+                <li key={item} className="flex items-start gap-3 text-sm text-slate-300">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="h-3 w-3">
                       <path fillRule="evenodd" d="M12.416 3.376a.75.75 0 0 1 .208 1.04l-5 7.5a.75.75 0 0 1-1.154.114l-3-3a.75.75 0 0 1 1.06-1.06l2.353 2.353 4.493-6.74a.75.75 0 0 1 1.04-.207Z" clipRule="evenodd" />
                     </svg>
@@ -159,21 +167,21 @@ export default function Home() {
             </ul>
             <div className="mt-8">
               <a href="/register" className="btn-primary">
-                Join as a farmer
+                Join as a Farmer / FPO
               </a>
             </div>
           </div>
 
           {/* Buyers */}
-          <div className="card p-8">
-            <p className="eyebrow">For buyers & institutions</p>
-            <h2 className="mt-3 text-2xl font-semibold tracking-tight text-stone-900">
-              Source fresh produce with full visibility.
+          <div className="card p-8 bg-[#101728] border-slate-800">
+            <p className="eyebrow">For Buyers & Enterprises</p>
+            <h2 className="mt-3 text-2xl font-bold tracking-tight text-white">
+              Automated procurement with complete traceability.
             </h2>
-            <ul className="mt-6 space-y-3">
+            <ul className="mt-6 space-y-3.5">
               {forBuyers.map((item) => (
-                <li key={item} className="flex items-start gap-3 text-sm text-stone-600">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-earth-100 text-earth-700">
+                <li key={item} className="flex items-start gap-3 text-sm text-slate-300">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="h-3 w-3">
                       <path fillRule="evenodd" d="M12.416 3.376a.75.75 0 0 1 .208 1.04l-5 7.5a.75.75 0 0 1-1.154.114l-3-3a.75.75 0 0 1 1.06-1.06l2.353 2.353 4.493-6.74a.75.75 0 0 1 1.04-.207Z" clipRule="evenodd" />
                     </svg>
@@ -184,7 +192,7 @@ export default function Home() {
             </ul>
             <div className="mt-8">
               <a href="/register" className="btn-secondary">
-                Join as a buyer
+                Join as a Buyer
               </a>
             </div>
           </div>
@@ -192,24 +200,23 @@ export default function Home() {
       </section>
 
       {/* ── How it works ──────────────────────── */}
-      <section id="how-it-works" className="border-t border-stone-200 bg-white py-16 sm:py-20">
+      <section id="how-it-works" className="border-t border-slate-800/80 bg-[#0c1222] py-16 sm:py-20">
         <div className="mx-auto max-w-7xl px-5 lg:px-8">
           <div className="max-w-2xl">
-            <p className="eyebrow">Less waste, more opportunity</p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-stone-900">
-              Fresh produce should not get lost in the middle.
+            <p className="eyebrow">Zero Wastage Engine</p>
+            <h2 className="mt-3 text-3xl font-bold tracking-tight text-white">
+              End-to-End Orchestration via KisanFlow Central Hub.
             </h2>
-            <p className="mt-4 text-stone-600 leading-relaxed">
-              From demand visibility to route optimization, KisanFlow keeps the whole
-              journey transparent and moving.
+            <p className="mt-4 text-slate-300 leading-relaxed">
+              From real-time farmer price guidance to multi-supplier automated procurement, KisanFlow eliminates fragmentation and middlemen markups.
             </p>
           </div>
           <div className="mt-10 grid gap-6 sm:grid-cols-3">
             {steps.map((s) => (
-              <div key={s.step} className="relative pl-6 before:absolute before:left-0 before:top-0 before:bottom-0 before:w-0.5 before:bg-leaf-200">
-                <span className="text-xs font-bold text-leaf-600">{s.step}</span>
-                <h3 className="mt-2 font-semibold text-stone-900">{s.title}</h3>
-                <p className="mt-1.5 text-sm text-stone-600 leading-relaxed">{s.body}</p>
+              <div key={s.step} className="card p-6 bg-[#101728] border-slate-800">
+                <span className="text-xs font-bold font-mono text-indigo-400">{s.step}</span>
+                <h3 className="mt-2 font-bold text-white text-lg">{s.title}</h3>
+                <p className="mt-2 text-sm text-slate-400 leading-relaxed">{s.body}</p>
               </div>
             ))}
           </div>
@@ -217,20 +224,20 @@ export default function Home() {
       </section>
 
       {/* ── CTA ───────────────────────────────── */}
-      <section id="for-buyers" className="border-t border-stone-200 bg-leaf-900 py-16 text-white">
+      <section id="for-buyers" className="border-t border-slate-800/80 bg-gradient-to-br from-[#0c1322] via-[#101728] to-[#130f26] py-16 text-white">
         <div className="mx-auto max-w-7xl px-5 lg:px-8">
           <div className="flex flex-col gap-8 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="eyebrow !text-leaf-300">Ready to get started</p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight">
-                Bring more value to every link in the food chain.
+              <p className="eyebrow">Ready for Next-Gen Agri-Tech?</p>
+              <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-white">
+                Empower farmers. Simplify procurement. Scale sustainably.
               </h2>
             </div>
             <a
               href="/register"
-              className="shrink-0 rounded-lg bg-white px-6 py-3 text-sm font-semibold text-leaf-900 shadow-sm transition hover:bg-leaf-50"
+              className="btn-primary shrink-0 shadow-lg shadow-indigo-500/25 px-6 py-3.5"
             >
-              Get started today
+              Get Started Today
             </a>
           </div>
         </div>
