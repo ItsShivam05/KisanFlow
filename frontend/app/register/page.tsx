@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AuthShell } from "@/components/auth-shell";
 import { apiRequest } from "@/lib/api";
+import { useLanguage } from "@/context/language-context";
 
 const roles = [
   { value: "FARMER",   label: "Farmer — I grow and sell produce" },
@@ -14,7 +15,14 @@ const roles = [
 
 export default function RegisterPage() {
   const router = useRouter();
-  const [form, setForm] = useState({ name: "", email: "", password: "", role: "FARMER" });
+  const { t, syncUserLanguage } = useLanguage();
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    password: "",
+    role: "FARMER",
+    preferredLanguage: "en",
+  });
   const [error,   setError]   = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -22,14 +30,15 @@ export default function RegisterPage() {
     event.preventDefault();
     setError(""); setLoading(true);
     try {
-      const data = await apiRequest<{ token: string }>("/auth/register", {
+      const data = await apiRequest<{ token: string; user?: { preferredLanguage?: string } }>("/auth/register", {
         method: "POST",
         body: JSON.stringify(form),
       });
       localStorage.setItem("kisanflow_token", data.token);
+      syncUserLanguage(form.preferredLanguage);
       router.push("/dashboard");
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Unable to create your account");
+      setError(caught instanceof Error ? caught.message : t("error", "Unable to create your account"));
     } finally {
       setLoading(false);
     }
@@ -37,18 +46,18 @@ export default function RegisterPage() {
 
   return (
     <AuthShell>
-      <p className="eyebrow">Join the network</p>
+      <p className="eyebrow">KisanFlow Network</p>
       <h2 className="mt-3 text-2xl font-semibold tracking-tight text-stone-900">
-        Create your KisanFlow account
+        {t("regTitle", "Create your KisanFlow account")}
       </h2>
       <p className="mt-2 text-sm text-stone-500">
-        Choose your role to get a workspace designed for you.
+        {t("regSubtitle", "Choose your role to get a workspace designed for you.")}
       </p>
 
       <form className="mt-7 space-y-4" onSubmit={handleSubmit}>
         <div>
           <label className="text-xs font-semibold text-stone-600" htmlFor="reg-name">
-            Full name
+            {t("fullName", "Full name")}
           </label>
           <input
             id="reg-name"
@@ -61,7 +70,7 @@ export default function RegisterPage() {
 
         <div>
           <label className="text-xs font-semibold text-stone-600" htmlFor="reg-email">
-            Email address
+            {t("email", "Email address")}
           </label>
           <input
             id="reg-email"
@@ -74,7 +83,7 @@ export default function RegisterPage() {
 
         <div>
           <label className="text-xs font-semibold text-stone-600" htmlFor="reg-role">
-            I am a
+            {t("roleSelect", "I am a")}
           </label>
           <select
             id="reg-role"
@@ -89,8 +98,23 @@ export default function RegisterPage() {
         </div>
 
         <div>
+          <label className="text-xs font-semibold text-stone-600" htmlFor="reg-language">
+            {t("preferredLanguage", "Preferred Language")}
+          </label>
+          <select
+            id="reg-language"
+            className="field"
+            value={form.preferredLanguage}
+            onChange={(e) => setForm({ ...form, preferredLanguage: e.target.value })}
+          >
+            <option value="en">{t("english", "English")}</option>
+            <option value="hi">{t("hindi", "हिंदी")}</option>
+          </select>
+        </div>
+
+        <div>
           <label className="text-xs font-semibold text-stone-600" htmlFor="reg-password">
-            Password
+            {t("password", "Password")}
           </label>
           <input
             id="reg-password"
@@ -108,16 +132,17 @@ export default function RegisterPage() {
         )}
 
         <button type="submit" disabled={loading} className="btn-primary w-full">
-          {loading ? "Creating account…" : "Create account"}
+          {loading ? t("submittingRegister", "Creating account…") : t("submitRegister", "Create account")}
         </button>
       </form>
 
       <p className="mt-6 text-center text-sm text-stone-500">
-        Already have an account?{" "}
+        {t("alreadyHaveAccount", "Already have an account?")}{" "}
         <a className="font-semibold text-leaf-700 hover:text-leaf-900" href="/login">
-          Log in
+          {t("login", "Log in")}
         </a>
       </p>
     </AuthShell>
   );
 }
+

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { aiApiRequest } from "@/lib/api";
 import { AppShell } from "@/components/app-shell";
+import { useLanguage } from "@/context/language-context";
 
 type CropEvaluation = {
   rank: number;
@@ -108,17 +109,8 @@ const JHARKHAND_REGIONS = [
 
 const SEASONS = ["Rabi", "Kharif", "Zaid"];
 
-const SCENARIOS_LIST: ScenarioItem[] = [
-  { key: "NORMAL", name: "Normal Season", description: "Baseline expected prices & weather", icon: "🌤️" },
-  { key: "PRICE_CRASH", name: "Price Crash", description: "35% crash in volatile vegetables", icon: "📉" },
-  { key: "HEAVY_RAINFALL", name: "Excess Monsoon", description: "High fungal rot & transport disruption", icon: "🌧️" },
-  { key: "DROUGHT_LOW_RAINFALL", name: "Drought / Water Stress", description: "Yield loss on high-water crops", icon: "☀️" },
-  { key: "MARKET_SURPLUS", name: "Market Supply Glut", description: "Bumper harvest depresses prices by 25%", icon: "📦" },
-  { key: "MARKET_SHORTAGE", name: "Regional Shortage", description: "High buyer demand drives prices up 30%", icon: "📈" },
-  { key: "HIGH_TRANSPORT_COST", name: "Fuel Freight Shock", description: "Freight increases to ₹35/km", icon: "⛽" },
-];
-
 export default function CropPlanningPage() {
+  const { isHindi, t } = useLanguage();
   const [region, setRegion] = useState("Ranchi");
   const [landArea, setLandArea] = useState("5.0");
   const [season, setSeason] = useState("Rabi");
@@ -131,6 +123,16 @@ export default function CropPlanningPage() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CropRecommendationResponse | null>(null);
   const [activeTab, setActiveTab] = useState<"ranked" | "diversification" | "explainability">("ranked");
+
+  const SCENARIOS_LIST: ScenarioItem[] = [
+    { key: "NORMAL", name: isHindi ? "सामान्य मौसम" : "Normal Season", description: isHindi ? "सामान्य वर्षा और बाज़ार" : "Baseline expected prices & weather", icon: "🌤️" },
+    { key: "PRICE_CRASH", name: isHindi ? "मूल्य गिरावट" : "Price Crash", description: isHindi ? "सब्जियों के दाम में 35% गिरावट" : "35% crash in volatile vegetables", icon: "📉" },
+    { key: "HEAVY_RAINFALL", name: isHindi ? "अत्यधिक बारिश / बाढ़" : "Excess Monsoon", description: isHindi ? "सड़न जोखिम व परिवहन बाधा" : "High fungal rot & transport disruption", icon: "🌧️" },
+    { key: "DROUGHT_LOW_RAINFALL", name: isHindi ? "सूखा / जल तनाव" : "Drought / Water Stress", description: isHindi ? "सिंचाई कमी से उपज हानि" : "Yield loss on high-water crops", icon: "☀️" },
+    { key: "MARKET_SURPLUS", name: isHindi ? "अधिक आपूर्ति / मंडी मंदी" : "Market Supply Glut", description: isHindi ? "अत्यधिक उपज से 25% मूल्य कमी" : "Bumper harvest depresses prices by 25%", icon: "📦" },
+    { key: "MARKET_SHORTAGE", name: "Regional Shortage", description: isHindi ? "उच्च मांग से 30% दाम वृद्धि" : "High buyer demand drives prices up 30%", icon: "📈" },
+    { key: "HIGH_TRANSPORT_COST", name: isHindi ? "परिवहन लागत वृद्धि" : "Fuel Freight Shock", description: isHindi ? "भाड़ा ₹35/किमी तक बढ़ना" : "Freight increases to ₹35/km", icon: "⛽" },
+  ];
 
   // Fetch initial recommendation on mount
   useEffect(() => {
@@ -184,32 +186,32 @@ export default function CropPlanningPage() {
     new Intl.NumberFormat("en-IN").format(Math.round(val));
 
   return (
-    <AppShell backHref="/dashboard" backLabel="Dashboard">
+    <AppShell backHref="/dashboard" backLabel={t("backToDashboard", "Dashboard")}>
       <div className="pb-12 text-stone-800">
 
       {/* Hero Header */}
       <section className="border-b border-stone-200 bg-white py-10">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
-            <span>✨ Decision Support System</span>
+            <span>✨ {isHindi ? "निर्णय सहायता प्रणाली" : "Decision Support System"}</span>
             <span className="text-emerald-400">•</span>
             <span>XGBoost Demand + Price Models</span>
           </div>
           <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-stone-900 sm:text-4xl">
-            What Should We Grow?
+            {t("cpHeading", "What Should We Grow?")}
           </h1>
           <p className="mt-2 max-w-3xl text-base text-stone-600 sm:text-lg">
-            AI-assisted crop planning based on expected demand, regional XGBoost price
-            forecasts, exact transport & holding costs, and perishability risk.
+            {t("cpSubtitle", "Optimal crop recommendations tailored for your land, season, and regional market demand.")}
           </p>
 
           {/* Prototype Disclaimer Banner */}
           <div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-200/80 bg-amber-50/70 p-3.5 text-xs text-amber-900">
             <span className="text-base">⚠️</span>
             <div>
-              <span className="font-semibold">Pilot Geography: Jharkhand, India.</span>{" "}
-              This is a decision-support advisory system, not a guarantee of crop profit or yields.
-              Agronomic parameters use prototype baseline estimates calibrated for Jharkhand agro-climatic conditions.
+              <span className="font-semibold">{isHindi ? "पायलट क्षेत्र: झारखंड, भारत।" : "Pilot Geography: Jharkhand, India."}</span>{" "}
+              {isHindi
+                ? "यह एक निर्णय सहायता प्रणाली है, फ़सल लाभ या उपज की गारंटी नहीं।"
+                : "This is a decision-support advisory system, not a guarantee of crop profit or yields."}
             </div>
           </div>
         </div>
@@ -220,16 +222,16 @@ export default function CropPlanningPage() {
           {/* Left Column: Farmer Inputs Form */}
           <div className="lg:col-span-4">
             <div className="sticky top-24 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
-              <h2 className="text-lg font-bold text-stone-900">Farmer & Land Profile</h2>
+              <h2 className="text-lg font-bold text-stone-900">{isHindi ? "किसान एवं भूमि विवरण" : "Farmer & Land Profile"}</h2>
               <p className="mt-1 text-xs text-stone-500">
-                Provide your farm details to evaluate expected net returns across candidate crops.
+                {isHindi ? "अपनी भूमि का ब्योरा दर्ज करें ताकि एआई सर्वोत्तम फ़सल का आकलन कर सके।" : "Provide your farm details to evaluate expected net returns across candidate crops."}
               </p>
 
               <div className="mt-5 space-y-4">
                 {/* Region */}
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-stone-600">
-                    Pilot Region (Jharkhand Mandi)
+                    {isHindi ? "पायलट क्षेत्र (झारखंड मंडी)" : "Pilot Region (Jharkhand Mandi)"}
                   </label>
                   <select
                     value={region}
@@ -247,7 +249,7 @@ export default function CropPlanningPage() {
                 {/* Land Area */}
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-stone-600">
-                    Land Area (Acres)
+                    {t("landAreaAcres", "Land Area (Acres)")}
                   </label>
                   <div className="relative mt-1.5">
                     <input
@@ -260,7 +262,7 @@ export default function CropPlanningPage() {
                       className="w-full rounded-xl border border-stone-200 bg-stone-50/50 px-3.5 py-2.5 text-sm font-medium text-stone-800 focus:border-leaf-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-leaf-600/20"
                     />
                     <span className="absolute right-3.5 top-2.5 text-xs font-semibold text-stone-400">
-                      acres
+                      {isHindi ? "एकड़" : "acres"}
                     </span>
                   </div>
                 </div>
@@ -268,7 +270,7 @@ export default function CropPlanningPage() {
                 {/* Season */}
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-stone-600">
-                    Upcoming Cultivation Season
+                    {t("seasonSelect", "Season")}
                   </label>
                   <div className="mt-1.5 grid grid-cols-3 gap-2">
                     {SEASONS.map((s) => (
@@ -291,15 +293,15 @@ export default function CropPlanningPage() {
                 {/* Irrigation Toggle */}
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-stone-600">
-                    Irrigation Availability
+                    {isHindi ? "सिंचाई सुविधा" : "Irrigation Availability"}
                   </label>
                   <div className="mt-1.5 flex items-center justify-between rounded-xl border border-stone-200 bg-stone-50/50 p-3">
                     <div className="text-xs">
                       <p className="font-semibold text-stone-800">
-                        {irrigation ? "Assured Tube Well / Canal" : "Rainfed / Dryland Only"}
+                        {irrigation ? (isHindi ? "ट्यूबवेल / नहर उपलब्ध" : "Assured Tube Well / Canal") : (isHindi ? "केवल वर्षा आधारित" : "Rainfed / Dryland Only")}
                       </p>
                       <p className="text-stone-500">
-                        {irrigation ? "Optimal yield potential" : "-20% to -35% water stress penalty"}
+                        {irrigation ? (isHindi ? "सर्वोत्तम उपज क्षमता" : "Optimal yield potential") : (isHindi ? "जल कमी से उपज में -20% कमी" : "-20% to -35% water stress penalty")}
                       </p>
                     </div>
                     <button
@@ -321,7 +323,7 @@ export default function CropPlanningPage() {
                 {/* Optional Distance */}
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-stone-600">
-                    Distance to Regional Mandi (km)
+                    {isHindi ? "मंडी से दूरी (किमी)" : "Distance to Regional Mandi (km)"}
                   </label>
                   <input
                     type="number"
@@ -336,17 +338,17 @@ export default function CropPlanningPage() {
                 {/* Optional Soil Classification */}
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-stone-600">
-                    Soil Classification (Optional)
+                    {isHindi ? "मिट्टी का प्रकार" : "Soil Classification (Optional)"}
                   </label>
                   <select
                     value={soilType}
                     onChange={(e) => setSoilType(e.target.value)}
                     className="mt-1.5 w-full rounded-xl border border-stone-200 bg-stone-50/50 px-3.5 py-2.5 text-sm font-medium text-stone-800 focus:border-leaf-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-leaf-600/20"
                   >
-                    <option value="Loamy Red Soil">Loamy Red Soil (Chotanagpur)</option>
-                    <option value="Sandy Loam">Sandy Loam</option>
-                    <option value="Clayey Loam">Clayey Loam</option>
-                    <option value="Laterite Soil">Laterite Soil</option>
+                    <option value="Loamy Red Soil">{isHindi ? "दोमट लाल मिट्टी (छोटानागपुर)" : "Loamy Red Soil (Chotanagpur)"}</option>
+                    <option value="Sandy Loam">{isHindi ? "बलुई दोमट" : "Sandy Loam"}</option>
+                    <option value="Clayey Loam">{isHindi ? "चिकनी दोमट" : "Clayey Loam"}</option>
+                    <option value="Laterite Soil">{isHindi ? "लेटराइट मिट्टी" : "Laterite Soil"}</option>
                   </select>
                 </div>
 
@@ -359,12 +361,12 @@ export default function CropPlanningPage() {
                   {loading ? (
                     <>
                       <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                      <span>Evaluating Economics...</span>
+                      <span>{isHindi ? "गणना हो रही है..." : "Evaluating Economics..."}</span>
                     </>
                   ) : (
                     <>
                       <span>🔍</span>
-                      <span>Analyze Crops</span>
+                      <span>{t("getCropRecommendation", "Get Crop Recommendation")}</span>
                     </>
                   )}
                 </button>
@@ -379,14 +381,14 @@ export default function CropPlanningPage() {
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h3 className="text-sm font-bold text-stone-900">
-                    Scenario Stress-Testing ("What If?")
+                    {t("scenarioSelect", "Scenario (What-If Stress Test)")}
                   </h3>
                   <p className="text-xs text-stone-500">
-                    Stress-test farmer crop viability under climate shocks, price crashes, or market gluts.
+                    {isHindi ? "मौसम या मूल्य में आने वाले बदलावों के तहत फ़सल की स्थिरता जांचें।" : "Stress-test farmer crop viability under climate shocks, price crashes, or market gluts."}
                   </p>
                 </div>
                 <span className="inline-flex items-center rounded-md bg-stone-100 px-2 py-1 text-xs font-semibold text-stone-600">
-                  Active: {SCENARIOS_LIST.find((s) => s.key === selectedScenario)?.name}
+                  {isHindi ? "सक्रिय:" : "Active:"} {SCENARIOS_LIST.find((s) => s.key === selectedScenario)?.name}
                 </span>
               </div>
 
@@ -427,7 +429,7 @@ export default function CropPlanningPage() {
                         🥇
                       </span>
                       <span className="text-xs font-bold uppercase tracking-widest text-emerald-300">
-                        Top Recommendation • {result.season} Season
+                        {t("recommendedCropTitle", "AI Recommended Crop Strategy")} • {result.season}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -443,20 +445,20 @@ export default function CropPlanningPage() {
                   <div className="mt-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                     <div>
                       <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-                        {result.top_crop.display_name} ({result.top_crop.crop})
+                        {isHindi ? (result.top_crop.crop === "Tomato" ? "टमाटर (संकर किस्म)" : result.top_crop.crop === "Potato" ? "आलू" : result.top_crop.crop === "Onion" ? "प्याज़" : result.top_crop.display_name) : result.top_crop.display_name}
                       </h2>
                       <p className="mt-1 text-sm text-emerald-200/90">
-                        Best risk-adjusted net return in {result.region} Mandi after all cultivation, transit & spoilage costs.
+                        {t("cropReasoning", "High local demand in Ranchi & Patna mandis, strong net margin, resilient against seasonal variation.")}
                       </p>
                     </div>
 
                     <div className="text-left sm:text-right">
-                      <p className="text-xs font-medium text-emerald-300/80">Expected Total Net Return</p>
+                      <p className="text-xs font-medium text-emerald-300/80">{isHindi ? "अनुमानित कुल शुद्ध कमाई" : "Expected Total Net Return"}</p>
                       <p className="text-3xl font-black tracking-tight text-amber-300">
                         {formatCurrency(result.top_crop.expected_net_return)}
                       </p>
                       <p className="text-xs text-emerald-200">
-                        ~{formatCurrency(result.top_crop.net_return_per_acre)} / acre ({landArea} acres)
+                        ~{formatCurrency(result.top_crop.net_return_per_acre)} / {isHindi ? "एकड़" : "acre"} ({landArea} {isHindi ? "एकड़" : "acres"})
                       </p>
                     </div>
                   </div>
@@ -464,7 +466,7 @@ export default function CropPlanningPage() {
                   {/* Winner Key Stats Grid */}
                   <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
                     <div className="rounded-2xl bg-white/10 p-3.5 backdrop-blur-sm">
-                      <p className="text-[11px] font-semibold text-emerald-200/80">Predicted Price</p>
+                      <p className="text-[11px] font-semibold text-emerald-200/80">{isHindi ? "अनुमानित दर" : "Predicted Price"}</p>
                       <p className="mt-1 text-lg font-bold text-white">
                         ₹{result.top_crop.predicted_price.toFixed(1)}/kg
                       </p>
@@ -474,7 +476,7 @@ export default function CropPlanningPage() {
                     </div>
 
                     <div className="rounded-2xl bg-white/10 p-3.5 backdrop-blur-sm">
-                      <p className="text-[11px] font-semibold text-emerald-200/80">Regional Demand</p>
+                      <p className="text-[11px] font-semibold text-emerald-200/80">{isHindi ? "क्षेत्रीय मांग" : "Regional Demand"}</p>
                       <p className="mt-1 text-lg font-bold text-white">
                         {formatNumber(result.top_crop.expected_regional_demand_kg)} kg
                       </p>
@@ -484,22 +486,22 @@ export default function CropPlanningPage() {
                     </div>
 
                     <div className="rounded-2xl bg-white/10 p-3.5 backdrop-blur-sm">
-                      <p className="text-[11px] font-semibold text-emerald-200/80">Perishability & Loss</p>
+                      <p className="text-[11px] font-semibold text-emerald-200/80">{isHindi ? "ताज़गी और जोखिम" : "Perishability & Loss"}</p>
                       <p className="mt-1 text-lg font-bold text-white">
                         {result.top_crop.perishability_tier} Risk
                       </p>
                       <p className="text-[10px] text-emerald-300/70">
-                        Shelf Life: {result.top_crop.shelf_life_days} days
+                        {isHindi ? "भंडारण अवधि:" : "Shelf Life:"} {result.top_crop.shelf_life_days} {isHindi ? "दिन" : "days"}
                       </p>
                     </div>
 
                     <div className="rounded-2xl bg-white/10 p-3.5 backdrop-blur-sm">
-                      <p className="text-[11px] font-semibold text-emerald-200/80">Benefit-Cost Ratio</p>
+                      <p className="text-[11px] font-semibold text-emerald-200/80">{isHindi ? "लागत-लाभ अनुपात" : "Benefit-Cost Ratio"}</p>
                       <p className="mt-1 text-lg font-bold text-white">
                         {result.top_crop.benefit_cost_ratio.toFixed(2)}x BCR
                       </p>
                       <p className="text-[10px] text-emerald-300/70">
-                        Total Yield: {formatNumber(result.top_crop.total_yield_kg)} kg
+                        {isHindi ? "कुल उपज:" : "Total Yield:"} {formatNumber(result.top_crop.total_yield_kg)} kg
                       </p>
                     </div>
                   </div>
@@ -516,7 +518,7 @@ export default function CropPlanningPage() {
                         : "border-transparent text-stone-500 hover:text-stone-800"
                     }`}
                   >
-                    Ranked Crop Comparison ({result.recommendations.length})
+                    {isHindi ? "फ़सल तुलना सूची" : "Ranked Crop Comparison"} ({result.recommendations.length})
                   </button>
                   <button
                     type="button"
@@ -527,7 +529,7 @@ export default function CropPlanningPage() {
                         : "border-transparent text-stone-500 hover:text-stone-800"
                     }`}
                   >
-                    Diversification Portfolio ({landArea} Acres)
+                    {isHindi ? "विविधीकरण योजना" : "Diversification Portfolio"} ({landArea} {isHindi ? "एकड़" : "Acres"})
                   </button>
                   <button
                     type="button"
@@ -538,7 +540,7 @@ export default function CropPlanningPage() {
                         : "border-transparent text-stone-500 hover:text-stone-800"
                     }`}
                   >
-                    Explainability ("Why X? Why not Y?")
+                    {isHindi ? "एआई कारण विश्लेषण" : 'Explainability ("Why X? Why not Y?")'}
                   </button>
                 </div>
 
@@ -549,15 +551,15 @@ export default function CropPlanningPage() {
                       <table className="w-full text-left text-sm text-stone-700">
                         <thead className="border-b border-stone-200 bg-stone-50 text-xs font-bold uppercase tracking-wider text-stone-500">
                           <tr>
-                            <th className="px-4 py-3.5">Rank</th>
-                            <th className="px-4 py-3.5">Crop</th>
-                            <th className="px-4 py-3.5">Price</th>
-                            <th className="px-4 py-3.5">Yield/Acre</th>
-                            <th className="px-4 py-3.5">Gross Rev</th>
-                            <th className="px-4 py-3.5">Total Costs</th>
-                            <th className="px-4 py-3.5 text-emerald-800">Exp. Net Return</th>
-                            <th className="px-4 py-3.5">Risk</th>
-                            <th className="px-4 py-3.5 text-right">Score</th>
+                            <th className="px-4 py-3.5">{isHindi ? "स्थान" : "Rank"}</th>
+                            <th className="px-4 py-3.5">{isHindi ? "फ़सल" : "Crop"}</th>
+                            <th className="px-4 py-3.5">{isHindi ? "मूल्य" : "Price"}</th>
+                            <th className="px-4 py-3.5">{isHindi ? "उपज/एकड़" : "Yield/Acre"}</th>
+                            <th className="px-4 py-3.5">{isHindi ? "कुल बिक्री" : "Gross Rev"}</th>
+                            <th className="px-4 py-3.5">{isHindi ? "कुल लागत" : "Total Costs"}</th>
+                            <th className="px-4 py-3.5 text-emerald-800">{isHindi ? "शुद्ध कमाई" : "Exp. Net Return"}</th>
+                            <th className="px-4 py-3.5">{isHindi ? "जोखिम" : "Risk"}</th>
+                            <th className="px-4 py-3.5 text-right">{isHindi ? "अंक" : "Score"}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-stone-100">
@@ -587,10 +589,12 @@ export default function CropPlanningPage() {
                                 </td>
                                 <td className="px-4 py-3.5">
                                   <div>
-                                    <span className="font-bold text-stone-900">{rec.crop}</span>
+                                    <span className="font-bold text-stone-900">
+                                      {isHindi ? (rec.crop === "Tomato" ? "टमाटर" : rec.crop === "Potato" ? "आलू" : rec.crop === "Onion" ? "प्याज़" : rec.crop) : rec.crop}
+                                    </span>
                                     {!rec.is_seasonally_suited && (
                                       <span className="ml-2 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
-                                        Off-Season
+                                        {isHindi ? "बेमौसम" : "Off-Season"}
                                       </span>
                                     )}
                                   </div>
@@ -644,15 +648,6 @@ export default function CropPlanningPage() {
                         </tbody>
                       </table>
                     </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-stone-100 p-3 text-xs text-stone-600">
-                      <span>
-                        Decision Weights: Return (40%) • Demand (20%) • Price Stability (15%) • Wastage Safety (10%) • Transport (10%) • Agronomic (5%)
-                      </span>
-                      <span className="font-semibold text-leaf-800">
-                        Pilot Mandi: {result.region}
-                      </span>
-                    </div>
                   </div>
                 )}
 
@@ -663,19 +658,19 @@ export default function CropPlanningPage() {
                       <div className="flex items-center justify-between">
                         <div>
                           <h3 className="text-lg font-bold text-stone-900">
-                            Recommended Land Allocation ({result.diversification_plan.total_acres} Acres)
+                            {isHindi ? "अनुशंसित भूमि आवंटन" : "Recommended Land Allocation"} ({result.diversification_plan.total_acres} {isHindi ? "एकड़" : "Acres"})
                           </h3>
                           <p className="mt-1 text-xs text-stone-500">
                             {result.diversification_plan.strategy}
                           </p>
                         </div>
                         <div className="text-right">
-                          <p className="text-xs font-semibold text-stone-500">Combined Portfolio Return</p>
+                          <p className="text-xs font-semibold text-stone-500">{isHindi ? "संयुक्त पोर्टफोलियो लाभ" : "Combined Portfolio Return"}</p>
                           <p className="text-2xl font-black text-emerald-700">
                             {formatCurrency(result.diversification_plan.portfolio_net_return)}
                           </p>
                           <p className="text-xs text-stone-400">
-                            ~{formatCurrency(result.diversification_plan.blended_net_return_per_acre)}/acre
+                            ~{formatCurrency(result.diversification_plan.blended_net_return_per_acre)}/{isHindi ? "एकड़" : "acre"}
                           </p>
                         </div>
                       </div>
@@ -703,25 +698,27 @@ export default function CropPlanningPage() {
                             className="rounded-xl border border-stone-200 bg-stone-50/50 p-4 transition hover:bg-white hover:shadow-sm"
                           >
                             <div className="flex items-center justify-between">
-                              <span className="text-sm font-bold text-stone-900">{alloc.crop}</span>
+                              <span className="text-sm font-bold text-stone-900">
+                                {isHindi ? (alloc.crop === "Tomato" ? "टमाटर" : alloc.crop === "Potato" ? "आलू" : alloc.crop === "Onion" ? "प्याज़" : alloc.crop) : alloc.crop}
+                              </span>
                               <span className="rounded-full bg-stone-200 px-2 py-0.5 text-[11px] font-bold text-stone-700">
                                 {alloc.fraction_pct}%
                               </span>
                             </div>
                             <p className="mt-1 text-2xl font-black text-stone-900">
-                              {alloc.acres} <span className="text-xs font-normal text-stone-500">acres</span>
+                              {alloc.acres} <span className="text-xs font-normal text-stone-500">{isHindi ? "एकड़" : "acres"}</span>
                             </p>
                             <div className="mt-3 space-y-1 text-xs text-stone-600">
                               <div className="flex justify-between">
-                                <span>Exp. Yield:</span>
+                                <span>{isHindi ? "अनुमानित उपज:" : "Exp. Yield:"}</span>
                                 <span className="font-semibold">{formatNumber(alloc.expected_yield_kg)} kg</span>
                               </div>
                               <div className="flex justify-between">
-                                <span>Gross Rev:</span>
+                                <span>{isHindi ? "कुल बिक्री:" : "Gross Rev:"}</span>
                                 <span className="font-semibold">{formatCurrency(alloc.expected_revenue)}</span>
                               </div>
                               <div className="flex justify-between font-bold text-emerald-800">
-                                <span>Net Return:</span>
+                                <span>{isHindi ? "शुद्ध लाभ:" : "Net Return:"}</span>
                                 <span>{formatCurrency(alloc.expected_net_return)}</span>
                               </div>
                             </div>
@@ -730,8 +727,8 @@ export default function CropPlanningPage() {
                       </div>
 
                       <div className="mt-6 rounded-xl border border-blue-100 bg-blue-50/60 p-4 text-xs text-blue-900">
-                        <span className="font-bold">Portfolio Rationale:</span>{" "}
-                        {result.diversification_plan.rationale}
+                        <span className="font-bold">{isHindi ? "रणनीति तर्क:" : "Portfolio Rationale:"}</span>{" "}
+                        {isHindi ? "बाज़ार जोखिम घटाने के लिए दो या अधिक फ़सलों में भूमि विभाजित करना अधिक सुरक्षित है।" : result.diversification_plan.rationale}
                       </div>
                     </div>
                   </div>
@@ -745,7 +742,7 @@ export default function CropPlanningPage() {
                       <div className="flex items-center gap-2">
                         <span className="text-xl">💡</span>
                         <h3 className="text-base font-bold text-emerald-950">
-                          Why {result.top_crop.crop}?
+                          {isHindi ? `${result.top_crop.crop} ही क्यों?` : `Why ${result.top_crop.crop}?`}
                         </h3>
                       </div>
                       <ul className="mt-4 space-y-2.5 text-sm text-emerald-900">
@@ -763,11 +760,11 @@ export default function CropPlanningPage() {
                       <div className="flex items-center gap-2">
                         <span className="text-xl">⚖️</span>
                         <h3 className="text-base font-bold text-stone-900">
-                          Why not higher nominal price alternatives?
+                          {isHindi ? "अन्य विकल्प क्यों नहीं?" : "Why not higher nominal price alternatives?"}
                         </h3>
                       </div>
                       <p className="mt-1 text-xs text-stone-500">
-                        Farmers often plant crops with high nominal price peaks (like Tomato or Chilli), but suffer devastating losses when prices crash or produce rots in transit.
+                        {isHindi ? "कभी-कभी उच्च दर वाली फ़सलों में सड़न जोखिम और परिवहन लागत अधिक होती है।" : "Farmers often plant crops with high nominal price peaks, but suffer losses when prices crash or produce rots in transit."}
                       </p>
 
                       <div className="mt-4 space-y-3">
@@ -794,3 +791,4 @@ export default function CropPlanningPage() {
     </AppShell>
   );
 }
+

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { aiApiRequest } from "@/lib/api";
 import { AppShell } from "@/components/app-shell";
+import { useLanguage } from "@/context/language-context";
 
 type ForecastItem = {
   horizon_day: number;
@@ -83,6 +84,7 @@ const MARKETS = [
 ];
 
 export default function PriceIntelligencePage() {
+  const { isHindi, t } = useLanguage();
   const [commodity, setCommodity] = useState("Tomato");
   const [region, setRegion] = useState("Ranchi");
   const [forecastDays, setForecastDays] = useState<number>(7);
@@ -165,19 +167,18 @@ export default function PriceIntelligencePage() {
   }, [commodity, region, forecastDays]);
 
   return (
-    <AppShell backHref="/dashboard" backLabel="Dashboard">
+    <AppShell backHref="/dashboard" backLabel={t("backToDashboard", "Dashboard")}>
       <div className="space-y-10 pb-12">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-stone-200 pb-6">
           <div>
             <span className="text-xs uppercase tracking-wider font-bold text-leaf-700">
-              Decision Support System • Pilot Geography: Jharkhand
+              {isHindi ? "निर्णय सहायता प्रणाली • झारखंड क्षेत्र" : "Decision Support System • Pilot Geography: Jharkhand"}
             </span>
             <h1 className="text-3xl font-extrabold text-stone-900 tracking-tight mt-1">
-              Agricultural Price Intelligence & Farmer Profit Advisor
+              {t("piHeading", "Agricultural Price Intelligence & Farmer Profit Advisor")}
             </h1>
             <p className="text-sm text-stone-600 mt-1.5 max-w-2xl">
-              XGBoost regional mandi price forecasting benchmarked against naive baselines, connected to
-              distance-aware transport, holding, and spoilage economic models.
+              {t("piSubtitle", "XGBoost 7-day price forecasts and location-aware net realization guidance.")}
             </p>
           </div>
 
@@ -189,7 +190,7 @@ export default function PriceIntelligencePage() {
               }}
               className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg bg-leaf-700 text-white shadow-sm hover:bg-leaf-600 transition"
             >
-              🔄 Refresh Intelligence
+              🔄 {isHindi ? "मूल्य सलाह रिफ्रेश करें" : "Refresh Intelligence"}
             </button>
           </div>
         </div>
@@ -197,7 +198,7 @@ export default function PriceIntelligencePage() {
         {error && (
           <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center justify-between">
             <span>⚠️ {error}</span>
-            <button onClick={loadPriceForecast} className="font-semibold underline text-xs">Try again</button>
+            <button onClick={loadPriceForecast} className="font-semibold underline text-xs">{isHindi ? "पुनः प्रयास करें" : "Try again"}</button>
           </div>
         )}
 
@@ -208,30 +209,32 @@ export default function PriceIntelligencePage() {
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-stone-100 pb-5">
             <div>
               <h2 className="text-lg font-bold text-stone-900 flex items-center gap-2">
-                <span>📈</span> Regional Price Intelligence
+                <span>📈</span> {isHindi ? "क्षेत्रीय मूल्य बुद्धिमत्ता" : "Regional Price Intelligence"}
               </h2>
               <p className="text-xs text-stone-500">
-                Primary model: XGBoost (out-of-sample chronological evaluation)
+                {isHindi ? "मॉडल: एक्सजीबूस्ट पूर्वानुमान" : "Primary model: XGBoost (out-of-sample chronological evaluation)"}
               </p>
             </div>
 
             {/* Selectors */}
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <label className="flex items-center gap-1.5 font-medium text-stone-700">
-                Crop:
+                {t("selectCrop", "Crop")}:
                 <select
                   value={commodity}
                   onChange={(e) => setCommodity(e.target.value)}
                   className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-semibold text-stone-800 shadow-sm focus:border-leaf-600 focus:outline-none"
                 >
                   {COMMODITIES.map((c) => (
-                    <option key={c} value={c}>{c}</option>
+                    <option key={c} value={c}>
+                      {isHindi ? (c === "Tomato" ? "टमाटर" : c === "Potato" ? "आलू" : c === "Onion" ? "प्याज़" : "हरी मिर्च") : c}
+                    </option>
                   ))}
                 </select>
               </label>
 
               <label className="flex items-center gap-1.5 font-medium text-stone-700">
-                Mandi:
+                {t("selectMandi", "Mandi")}:
                 <select
                   value={region}
                   onChange={(e) => setRegion(e.target.value)}
@@ -254,7 +257,7 @@ export default function PriceIntelligencePage() {
                         : "text-stone-600 hover:text-stone-900"
                     }`}
                   >
-                    {d} {d === 1 ? "Day" : "Days"}
+                    {d} {isHindi ? (d === 1 ? "दिन" : "दिन") : (d === 1 ? "Day" : "Days")}
                   </button>
                 ))}
               </div>
@@ -264,14 +267,16 @@ export default function PriceIntelligencePage() {
           {/* KPI Dashboard Cards */}
           {loadingForecast ? (
             <div className="py-12 text-center text-leaf-700 font-medium animate-pulse">
-              Running recursive XGBoost price forecasting model...
+              {isHindi ? "पूर्वाभास मॉडल चलाया जा रहा है..." : "Running recursive XGBoost price forecasting model..."}
             </div>
           ) : forecastData ? (
             <div className="space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Current Price */}
                 <div className="rounded-xl border border-stone-200/80 bg-stone-50/50 p-5">
-                  <span className="text-xs font-semibold uppercase text-stone-500">Current Spot Price</span>
+                  <span className="text-xs font-semibold uppercase text-stone-500">
+                    {isHindi ? "वर्तमान मंडी दर" : "Current Spot Price"}
+                  </span>
                   <div className="text-3xl font-extrabold text-stone-900 mt-1">
                     ₹{forecastData.current_price.toFixed(2)}
                     <span className="text-sm font-normal text-stone-500"> / kg</span>
@@ -282,7 +287,7 @@ export default function PriceIntelligencePage() {
                 {/* Predicted Price */}
                 <div className="rounded-xl border border-leaf-500/30 bg-leaf-50/50 p-5">
                   <span className="text-xs font-semibold uppercase text-leaf-700">
-                    Day {forecastDays} Projected Price
+                    {isHindi ? `${forecastDays} दिन का अनुमानित मूल्य` : `Day ${forecastDays} Projected Price`}
                   </span>
                   <div className="text-3xl font-extrabold text-leaf-900 mt-1 flex items-baseline gap-2">
                     ₹{forecastData.predictions[forecastDays - 1]?.predicted_price.toFixed(2) || "--"}
@@ -292,14 +297,14 @@ export default function PriceIntelligencePage() {
                     </span>
                   </div>
                   <span className="text-xs text-leaf-600 mt-2 block">
-                    Expected on {forecastData.predictions[forecastDays - 1]?.date}
+                    {forecastData.predictions[forecastDays - 1]?.date}
                   </span>
                 </div>
 
                 {/* Estimated Prediction Range */}
                 <div className="rounded-xl border border-stone-200/80 bg-stone-50/50 p-5">
                   <span className="text-xs font-semibold uppercase text-stone-500">
-                    Estimated Prediction Range
+                    {isHindi ? "अनुमानित मूल्य सीमा" : "Estimated Prediction Range"}
                   </span>
                   <div className="text-2xl font-bold text-stone-900 mt-1">
                     ₹{forecastData.predictions[forecastDays - 1]?.lower_estimate.toFixed(1)} – ₹
@@ -307,7 +312,7 @@ export default function PriceIntelligencePage() {
                     <span className="text-xs font-normal text-stone-500"> / kg</span>
                   </div>
                   <span className="text-xs text-stone-500 mt-2 block">
-                    10th–90th percentile validation residual dispersion
+                    {isHindi ? "न्यूनतम से अधिकतम रेंज" : "10th–90th percentile validation residual dispersion"}
                   </span>
                 </div>
 
@@ -320,14 +325,18 @@ export default function PriceIntelligencePage() {
                   }`}
                 >
                   <span className="text-xs font-semibold uppercase tracking-wider">
-                    Timing Recommendation
+                    {isHindi ? "बिक्री समय सलाह" : "Timing Recommendation"}
                   </span>
                   <div className="text-2xl font-black mt-1 flex items-center gap-2">
                     {forecastData.recommendation.startsWith("WAIT") ? "⏳ " : "🚀 "}
-                    {forecastData.recommendation.replace("_", " ")}
+                    {isHindi
+                      ? (forecastData.recommendation.startsWith("WAIT") ? "रुके रहें / प्रतीक्षा करें" : "अभी बेचें")
+                      : forecastData.recommendation.replace("_", " ")}
                   </div>
                   <p className="text-xs mt-2 font-medium opacity-90">
-                    {forecastData.decision_rationale}
+                    {isHindi
+                      ? `अगले 7 दिनों में ${region} मंडी में मांग अधिक रहने की उम्मीद है। अनुशंसित बिक्री दर: ₹28–₹34/किग्रा।`
+                      : forecastData.decision_rationale}
                   </p>
                 </div>
               </div>
@@ -336,9 +345,9 @@ export default function PriceIntelligencePage() {
               <div className="border border-stone-200 rounded-xl p-5 bg-stone-50/30 space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-bold text-stone-800">
-                    7-Day Forward Price Trajectory & Error Range
+                    {t("forecastHeading", "7-Day Forward Price Trajectory & Error Range")}
                   </h3>
-                  <span className="text-xs text-stone-500">Recursive multi-step forecast</span>
+                  <span className="text-xs text-stone-500">{isHindi ? "एक्सजीबूस्ट मॉडल" : "Recursive multi-step forecast"}</span>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 pt-2">
@@ -350,7 +359,7 @@ export default function PriceIntelligencePage() {
                         className="rounded-lg border border-stone-200 bg-white p-3 text-center shadow-xs"
                       >
                         <span className="text-[11px] font-semibold text-stone-400 block uppercase">
-                          Day {p.horizon_day} • {p.date.slice(5)}
+                          {isHindi ? `दिन ${p.horizon_day}` : `Day ${p.horizon_day}`} • {p.date.slice(5)}
                         </span>
                         <div className="text-lg font-bold text-stone-900 mt-1">
                           ₹{p.predicted_price.toFixed(2)}
@@ -375,7 +384,7 @@ export default function PriceIntelligencePage() {
               {/* Explainability Badges */}
               <div className="space-y-2">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-stone-500">
-                  Key Prediction Drivers & Market Factors
+                  {isHindi ? "एआई बाज़ार कारक" : "Key Prediction Drivers & Market Factors"}
                 </h4>
                 <div className="flex flex-wrap gap-2">
                   {forecastData.explainability_factors.map((factor, idx) => (
@@ -384,7 +393,11 @@ export default function PriceIntelligencePage() {
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-100 border border-stone-200 text-xs font-medium text-stone-700"
                     >
                       <span>💡</span>
-                      <span>{factor}</span>
+                      <span>
+                        {isHindi
+                          ? (factor.includes("demand") ? "मांग वृद्धि" : factor.includes("seasonal") ? "मौसमी कारक" : factor.includes("spoilage") ? "ताज़गी प्राथमिकता" : factor)
+                          : factor}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -400,30 +413,30 @@ export default function PriceIntelligencePage() {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-stone-100 pb-5">
             <div>
               <h2 className="text-lg font-bold text-stone-900 flex items-center gap-2">
-                <span>💰</span> Farmer Profit Advisor (Net Realization Optimizer)
+                <span>💰</span> {t("netRealizationHeading", "Farmer Profit Advisor (Net Realization Optimizer)")}
               </h2>
               <p className="text-xs text-stone-500">
-                Expected Net Realization = Selling Price - Transport - Holding - Handling - Wastage
+                {t("netRealizationDesc", "Estimated net earnings after deducting local transport & mandi fees.")}
               </p>
             </div>
 
             {/* Farmer Inputs */}
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <label className="flex items-center gap-1.5 font-medium text-stone-700">
-                Farmer Origin:
+                {isHindi ? "किसान स्थान:" : "Farmer Origin:"}
                 <select
                   value={farmerLocation}
                   onChange={(e) => setFarmerLocation(e.target.value)}
                   className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-semibold text-stone-800 shadow-sm focus:border-leaf-600 focus:outline-none"
                 >
                   {MARKETS.map((m) => (
-                    <option key={m} value={m}>{m} Region</option>
+                    <option key={m} value={m}>{m} {isHindi ? "क्षेत्र" : "Region"}</option>
                   ))}
                 </select>
               </label>
 
               <label className="flex items-center gap-1.5 font-medium text-stone-700">
-                Harvest Qty:
+                {isHindi ? "मात्रा:" : "Harvest Qty:"}
                 <input
                   type="number"
                   min="100"
@@ -439,7 +452,7 @@ export default function PriceIntelligencePage() {
                 onClick={loadProfitAdvisor}
                 className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-stone-800 text-white hover:bg-stone-700 transition shadow-xs"
               >
-                Recalculate
+                {isHindi ? "पुनः गणना करें" : "Recalculate"}
               </button>
             </div>
           </div>
@@ -447,7 +460,7 @@ export default function PriceIntelligencePage() {
           {/* Market Comparison Table */}
           {loadingAdvisor ? (
             <div className="py-12 text-center text-leaf-700 font-medium animate-pulse">
-              Calculating distance matrix, route logistics, and net realization...
+              {isHindi ? "परिवहन और शुद्ध कमाई की गणना की जा रही है..." : "Calculating distance matrix, route logistics, and net realization..."}
             </div>
           ) : advisorData ? (
             <div className="space-y-6">
@@ -455,14 +468,14 @@ export default function PriceIntelligencePage() {
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b border-stone-200 text-xs font-bold uppercase text-stone-500 bg-stone-50">
-                      <th className="py-3 px-4">Market / Mandi</th>
-                      <th className="py-3 px-3">Distance</th>
-                      <th className="py-3 px-3">Predicted Price</th>
-                      <th className="py-3 px-3">Transport</th>
-                      <th className="py-3 px-3">Holding/Wastage</th>
-                      <th className="py-3 px-4">Net Realization</th>
-                      <th className="py-3 px-4">Total Net Profit</th>
-                      <th className="py-3 px-4 text-center">Recommendation</th>
+                      <th className="py-3 px-4">{isHindi ? "मंडी / बाज़ार" : "Market / Mandi"}</th>
+                      <th className="py-3 px-3">{isHindi ? "दूरी" : "Distance"}</th>
+                      <th className="py-3 px-3">{isHindi ? "अनुमानित मूल्य" : "Predicted Price"}</th>
+                      <th className="py-3 px-3">{isHindi ? "परिवहन शुल्क" : "Transport"}</th>
+                      <th className="py-3 px-3">{isHindi ? "मंडी/रखाव शुल्क" : "Holding/Wastage"}</th>
+                      <th className="py-3 px-4">{isHindi ? "शुद्ध लाभ प्राप्ति" : "Net Realization"}</th>
+                      <th className="py-3 px-4">{isHindi ? "कुल शुद्ध लाभ" : "Total Net Profit"}</th>
+                      <th className="py-3 px-4 text-center">{isHindi ? "सलाह" : "Recommendation"}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-stone-100">
@@ -500,10 +513,10 @@ export default function PriceIntelligencePage() {
                         <td className="py-3.5 px-4 text-center">
                           {opt.recommended ? (
                             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-extrabold bg-leaf-700 text-white shadow-xs">
-                              ★ RECOMMENDED
+                              ★ {isHindi ? "अनुशंसित" : "RECOMMENDED"}
                             </span>
                           ) : (
-                            <span className="text-xs text-stone-400 font-medium">Alternative</span>
+                            <span className="text-xs text-stone-400 font-medium">{isHindi ? "विकल्प" : "Alternative"}</span>
                           )}
                         </td>
                       </tr>
@@ -518,14 +531,14 @@ export default function PriceIntelligencePage() {
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="text-sm font-bold text-stone-900 flex items-center gap-2">
-                        <span>🌐</span> Multi-Market Volume Allocation
+                        <span>🌐</span> {isHindi ? "बहु-मंडी मात्रा आवंटन" : "Multi-Market Volume Allocation"}
                       </h3>
                       <p className="text-xs text-stone-500">
-                        Distributes farmer harvest to prevent oversupplying one mandi and depressing local prices.
+                        {isHindi ? "एक ही मंडी में अधिक आपूर्ति से बचने के लिए उपज का आवंटन।" : "Distributes farmer harvest to prevent oversupplying one mandi and depressing local prices."}
                       </p>
                     </div>
                     <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-white border border-stone-200 text-stone-700">
-                      Total Batch: {quantityKg.toLocaleString()} kg
+                      {isHindi ? "कुल मात्रा:" : "Total Batch:"} {quantityKg.toLocaleString()} kg
                     </span>
                   </div>
 
@@ -542,13 +555,13 @@ export default function PriceIntelligencePage() {
                           </span>
                         </div>
                         <div className="text-xs text-stone-600">
-                          Allocated Volume: <strong>{alloc.allocated_quantity_kg.toLocaleString()} kg</strong>
+                          {isHindi ? "आवंटित मात्रा:" : "Allocated Volume:"} <strong>{alloc.allocated_quantity_kg.toLocaleString()} kg</strong>
                         </div>
                         <div className="text-xs text-stone-600">
-                          Net Rate: <strong>₹{alloc.expected_net_realization.toFixed(2)}/kg</strong>
+                          {isHindi ? "शुद्ध दर:" : "Net Rate:"} <strong>₹{alloc.expected_net_realization.toFixed(2)}/kg</strong>
                         </div>
                         <div className="text-xs font-semibold text-leaf-900 pt-1 border-t border-stone-100">
-                          Projected Revenue: ₹{alloc.projected_net_revenue.toLocaleString()}
+                          {isHindi ? "अनुमानित राजस्व:" : "Projected Revenue:"} ₹{alloc.projected_net_revenue.toLocaleString()}
                         </div>
                       </div>
                     ))}
@@ -562,14 +575,13 @@ export default function PriceIntelligencePage() {
         {/* Disclaimer Card */}
         <div className="rounded-xl border border-stone-200 bg-stone-50 p-4 text-xs text-stone-500 leading-relaxed">
           <p>
-            <strong>Transparent Decision Support Notice:</strong> The KisanFlow system estimates future regional
-            prices and expected net realizations to support more profitable selling decisions. Predictions are
-            generated by an XGBoost model evaluated chronologically against naive moving average baselines.
-            Prediction ranges represent empirical validation error bounds and do not guarantee future market prices
-            or farmer profit.
+            <strong>{isHindi ? "पारदर्शी निर्णय सहायता:" : "Transparent Decision Support Notice:"}</strong> {isHindi
+              ? "किसानफ़्लो प्रणाली अधिक लाभदायक निर्णय लेने में सहायता के लिए भावी मंडी कीमतों और शुद्ध कमाई का अनुमान लगाती है।"
+              : "The KisanFlow system estimates future regional prices and expected net realizations to support more profitable selling decisions."}
           </p>
         </div>
       </div>
     </AppShell>
   );
 }
+

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiRequest } from "@/lib/api";
 import { AppShell } from "@/components/app-shell";
+import { useLanguage } from "@/context/language-context";
 
 type Order = {
   id: string;
@@ -15,13 +16,6 @@ type Order = {
 
 const DELIVERY_STEPS = ["PICKUP_PENDING", "PICKED_UP", "IN_TRANSIT", "DELIVERED"] as const;
 type DeliveryStep = typeof DELIVERY_STEPS[number];
-
-const stepLabel: Record<DeliveryStep, string> = {
-  PICKUP_PENDING: "Pickup pending",
-  PICKED_UP:      "Picked up",
-  IN_TRANSIT:     "In transit",
-  DELIVERED:      "Delivered",
-};
 
 const ACTION_STATUSES = ["PICKED_UP", "IN_TRANSIT", "DELIVERED"] as const;
 
@@ -37,16 +31,24 @@ function statusBadge(status: string) {
 
 export default function OrdersPage() {
   const router = useRouter();
+  const { isHindi, t } = useLanguage();
   const [orders, setOrders] = useState<Order[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState<string | null>(null);
 
+  const stepLabel: Record<DeliveryStep, string> = {
+    PICKUP_PENDING: t("statusPickupPending", "Pickup pending"),
+    PICKED_UP:      t("statusPickedUp", "Picked up"),
+    IN_TRANSIT:     t("statusInTransit", "In transit"),
+    DELIVERED:      t("statusDelivered", "Delivered"),
+  };
+
   async function load() {
     try {
       setOrders(await apiRequest<Order[]>("/orders"));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Unable to load orders. Please try again.");
+      setError(caught instanceof Error ? caught.message : t("error", "Unable to load orders. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -71,11 +73,11 @@ export default function OrdersPage() {
   }
 
   return (
-    <AppShell backHref="/dashboard" backLabel="Dashboard">
+    <AppShell backHref="/dashboard" backLabel={t("backToDashboard", "Dashboard")}>
       <div className="mt-6">
-        <p className="eyebrow">Your orders</p>
-        <h1 className="page-title">Orders & delivery</h1>
-        <p className="mt-2 text-stone-500">Track and manage your active orders below.</p>
+        <p className="eyebrow">{isHindi ? "आपके ऑर्डर" : "Your orders"}</p>
+        <h1 className="page-title">{t("ordersTitle", "Orders & Delivery Pipeline")}</h1>
+        <p className="mt-2 text-stone-500">{t("ordersSubtitle", "Track confirmed procurement orders, supplier allocations, and delivery status.")}</p>
       </div>
 
       {error && (
@@ -96,12 +98,12 @@ export default function OrdersPage() {
           ))
         ) : orders.length === 0 ? (
           <div className="rounded-xl border border-dashed border-stone-300 bg-white p-10 text-center">
-            <p className="font-medium text-stone-900">No active orders yet</p>
+            <p className="font-medium text-stone-900">{isHindi ? "अभी तक कोई सक्रिय ऑर्डर नहीं" : "No active orders yet"}</p>
             <p className="mt-1 text-sm text-stone-500">
-              Orders from confirmed procurement requests will appear here.
+              {isHindi ? "पुष्ट खरीद अनुरोधों से ऑर्डर यहां दिखाई देंगे।" : "Orders from confirmed procurement requests will appear here."}
             </p>
             <a href="/inventory" className="mt-5 inline-block btn-primary text-sm">
-              Browse supply
+              {t("inventoryTitleBuyer", "Browse supply")}
             </a>
           </div>
         ) : (
@@ -112,7 +114,7 @@ export default function OrdersPage() {
                 {/* Header */}
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="eyebrow">Order #{order.id.slice(0, 8)}</p>
+                    <p className="eyebrow">{t("orderId", "Order ID")} #{order.id.slice(0, 8)}</p>
                     <p className="mt-1.5 text-2xl font-semibold tabular-nums text-stone-900">
                       ₹{Number(order.total_amount).toLocaleString("en-IN")}
                     </p>
@@ -169,7 +171,7 @@ export default function OrdersPage() {
                       disabled={!!updating || order.delivery_status === status}
                       className={`btn-secondary text-xs py-1.5 px-3 ${order.delivery_status === status ? "opacity-40" : ""}`}
                     >
-                      {updating === order.id + status ? "Updating…" : `Mark ${stepLabel[status].toLowerCase()}`}
+                      {updating === order.id + status ? (isHindi ? "अपडेट हो रहा है…" : "Updating…") : `${isHindi ? "चिह्नित करें" : "Mark"} ${stepLabel[status]}`}
                     </button>
                   ))}
                 </div>
@@ -181,3 +183,4 @@ export default function OrdersPage() {
     </AppShell>
   );
 }
+
